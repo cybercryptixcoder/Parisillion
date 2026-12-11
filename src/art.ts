@@ -95,8 +95,16 @@ export function towerSvg({ id, labels = true }: TowerOptions): string {
   <title id="${id}-t">The Eiffel Tower, lit up to the height you have climbed</title>
   <defs>
     <pattern id="${id}-lattice" width="4.4" height="4.4" patternUnits="userSpaceOnUse">
-      <path d="M0 0L4.4 4.4M4.4 0L0 4.4" stroke="#B28F66" stroke-width="0.42" opacity="0.9"/>
+      <path d="M0 0L4.4 4.4M4.4 0L0 4.4" stroke="#A3815B" stroke-width="0.42" opacity="0.75"/>
     </pattern>
+    <pattern id="${id}-iron" width="4.4" height="4.4" patternUnits="userSpaceOnUse">
+      <path d="M0 0L4.4 4.4M4.4 0L0 4.4" stroke="#5a3510" stroke-width="0.5" opacity="0.5"/>
+    </pattern>
+    <linearGradient id="${id}-warm" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="0.75" stop-color="#ffe2a8" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#fff1cf" stop-opacity="0.38"/>
+    </linearGradient>
     <linearGradient id="${id}-shade" x1="0" x2="1" y1="0" y2="0">
       <stop offset="0" stop-color="#fff" stop-opacity="0.16"/>
       <stop offset="0.45" stop-color="#fff" stop-opacity="0"/>
@@ -106,12 +114,20 @@ export function towerSvg({ id, labels = true }: TowerOptions): string {
       const hw = W(from) + over;
       return `<rect x="${f(-hw)}" y="${f(Y(to))}" width="${f(hw * 2)}" height="${f(to - from)}"/>`;
     }).join('')}</clipPath>
+    <filter id="${id}-bloom" x="-60%" y="-20%" width="220%" height="140%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="7"/>
+    </filter>
   </defs>
-  <path d="${path}" fill="#7A5A3C" fill-rule="evenodd"/>
+  <g class="tw-halo" filter="url(#${id}-bloom)"><g clip-path="url(#${id}-clip)">
+    <rect class="tw-lit" x="-132" y="-14" width="264" height="352" fill="#FFB347"/>
+  </g></g>
+  <path d="${path}" class="tw-body" fill-rule="evenodd"/>
   <path d="${path}" fill="url(#${id}-lattice)" fill-rule="evenodd"/>
-  ${platforms('#5F452D', '#C6A57C')}
+  ${platforms('#3E2C1D', '#8C6C49')}
   <g clip-path="url(#${id}-clip)">
-    <rect class="tw-lit" x="-132" y="-14" width="264" height="352" fill="#F2A93B"/>
+    <rect class="tw-lit tw-lit-core" x="-132" y="-14" width="264" height="352" fill="#FFB347"/>
+    <rect x="-132" y="-14" width="264" height="352" fill="url(#${id}-iron)"/>
+    <rect x="-132" y="-14" width="264" height="352" fill="url(#${id}-warm)"/>
     <rect x="-132" y="-14" width="264" height="352" fill="url(#${id}-shade)"/>
   </g>
   <path d="${path}" fill="none" stroke="#3F2C1C" stroke-width="0.55" stroke-opacity="0.55" fill-rule="evenodd"/>
@@ -128,7 +144,8 @@ export function towerSvg({ id, labels = true }: TowerOptions): string {
 /** Moves the marker and the lit section to a height in metres. */
 export function setTowerHeight(root: ParentNode, m: number, animate = true) {
   root.querySelectorAll<SVGSVGElement>('svg.tower').forEach((svg) => {
-    const lit = svg.querySelector<SVGRectElement>('.tw-lit');
+    const lits = svg.querySelectorAll<SVGRectElement>('.tw-lit');
+    const lit = lits[0];
     const marker = svg.querySelector<SVGGElement>('.tw-marker');
     const line = marker?.querySelector('line');
     const dot = marker?.querySelectorAll('circle');
@@ -138,7 +155,7 @@ export function setTowerHeight(root: ParentNode, m: number, animate = true) {
     svg.classList.toggle('no-anim', !animate);
     const y = Y(m);
     const hw = (m >= 276 ? Math.max(W(Math.min(m, 290)), 3) : W(m)) + 5;
-    lit.style.transform = `translateY(${f(y + 14)}px)`;
+    lits.forEach((r) => (r.style.transform = `translateY(${f(y + 14)}px)`));
     marker.style.transform = `translateY(${f(-m)}px)`;
     line.setAttribute('x1', String(f(-hw)));
     line.setAttribute('x2', String(f(hw)));
@@ -201,7 +218,7 @@ export function roofsSvg(): string {
       const dx = x + inset + 10 + (i * (w - 2 * inset - 20)) / Math.max(1, n - 1) - 5;
       const dy = top - roofH * 0.72;
       parts.push(`<path d="M${f(dx)} ${f(dy + 14)}V${f(dy + 4)}A5 5 0 0 1 ${f(dx + 10)} ${f(dy + 4)}V${f(dy + 14)}Z" class="rf-dormer"/>`);
-      windows.push(`<rect x="${f(dx + 2.5)}" y="${f(dy + 5)}" width="5" height="8" rx="2.5" class="rf-win${rnd() < 0.3 ? ' lit' : ''}"/>`);
+      windows.push(`x="${f(dx + 2.5)}" y="${f(dy + 5)}" width="5" height="8" rx="2.5"`);
     }
     // facade windows
     for (let row = 0; row < 3; row++) {
@@ -209,7 +226,7 @@ export function roofsSvg(): string {
         const wx = x + inset + 8 + (i * (w - 2 * inset - 16)) / Math.max(1, n - 1) - 4;
         const wy = top + 12 + row * 30;
         if (wy + 18 > ground) continue;
-        windows.push(`<rect x="${f(wx)}" y="${f(wy)}" width="8" height="17" class="rf-win${rnd() < 0.18 ? ' lit' : ''}"/>`);
+        windows.push(`x="${f(wx)}" y="${f(wy)}" width="8" height="17"`);
       }
     }
     // chimney stacks with pots
@@ -229,7 +246,59 @@ export function roofsSvg(): string {
     }
     x += w - 1;
   }
-  return `<svg class="roofs-svg" viewBox="0 0 ${width} ${ground}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${back.join('')}${front.join('')}${windows.join('')}</svg>`;
+  // A fixed, shuffled switch-on order, so lights come on scattered across the city.
+  const order = windows.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  const panes = windows.map((w) => `<rect ${w} class="rf-pane"/>`).join('');
+  const lamps = windows.map((w, i) => `<rect ${w} class="rf-lamp" data-o="${order[i]}"/>`).join('');
+  return `<svg class="roofs-svg" viewBox="0 0 ${width} ${ground}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <defs><filter id="win-glow" x="-30%" y="-60%" width="160%" height="220%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceGraphic" stdDeviation="4.5" result="b"/>
+    <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter></defs>
+  ${back.join('')}${front.join('')}${panes}<g class="rf-lamps" filter="url(#win-glow)">${lamps}</g></svg>`;
+}
+
+/** Switches city windows on or off so that `fraction` of them glow. */
+export function setCityLights(fraction: number, cascade = false, keepOff = 0) {
+  const lamps = Array.from(document.querySelectorAll<SVGRectElement>('.rf-lamp'));
+  const n = lamps.length;
+  const want = Math.round(Math.max(0, Math.min(1, fraction)) * n) - keepOff;
+  let k = 0;
+  lamps
+    .sort((a, b) => Number(a.dataset.o) - Number(b.dataset.o))
+    .forEach((el, i) => {
+      const on = i < want;
+      if (on === el.classList.contains('on')) return;
+      el.style.setProperty('--d', cascade ? `${k++ * 55}ms` : '0ms');
+      el.classList.toggle('on', on);
+    });
+}
+
+/** Twinkle: one random window changes state. Keeps the city looking lived in. */
+export function twinkle() {
+  const lamps = document.querySelectorAll<SVGRectElement>('.rf-lamp');
+  if (!lamps.length) return;
+  const el = lamps[Math.floor(Math.random() * lamps.length)];
+  el.style.setProperty('--d', '0ms');
+  el.classList.toggle('on');
+}
+
+/** A sky of faint stars for when the climb runs into the night. */
+export function starsSvg(): string {
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+  const dots: string[] = [];
+  for (let i = 0; i < 70; i++) {
+    const x = rnd() * 1000;
+    const y = Math.pow(rnd(), 1.6) * 520;
+    const r = 0.6 + rnd() * 1.1;
+    dots.push(`<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" style="--tw:${f(2.5 + rnd() * 5)}s;--td:${f(-rnd() * 6)}s"/>`);
+  }
+  return `<svg class="stars-svg" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${dots.join('')}</svg>`;
 }
 
 /** A brass love lock with both names on it. */

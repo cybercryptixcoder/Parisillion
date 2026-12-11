@@ -5,7 +5,7 @@ import '@fontsource-variable/sofia-sans-condensed/wght.css';
 import './style.css';
 
 import { ApiError, judge, sealAnswers, type JudgeResult } from './api';
-import { loveLockSvg, miniTowerSvg, roofsSvg, setMiniHeight, setTowerHeight, towerSvg } from './art';
+import { loveLockSvg, miniTowerSvg, roofsSvg, setCityLights, setMiniHeight, setTowerHeight, starsSvg, towerSvg, twinkle } from './art';
 import { pickQuestions, QUESTIONS, swapQuestion } from './questions';
 import {
   GUESS_SECONDS,
@@ -85,10 +85,11 @@ function linkFor(token: string): string {
 
 // ---------- sky ----------
 
+// An evening that deepens as you climb: early evening, blue hour, night.
 const SKY = [
-  { p: 0, top: [169, 189, 211], mid: [203, 216, 228], low: [237, 230, 221] },
-  { p: 0.5, top: [128, 149, 191], mid: [205, 168, 160], low: [243, 201, 154] },
-  { p: 1, top: [29, 38, 82], mid: [93, 77, 134], low: [227, 154, 114] },
+  { p: 0, top: [70, 89, 138], mid: [146, 126, 152], low: [238, 172, 124] },
+  { p: 0.5, top: [40, 54, 104], mid: [94, 86, 138], low: [212, 136, 110] },
+  { p: 1, top: [13, 19, 46], mid: [36, 40, 84], low: [112, 76, 98] },
 ];
 
 function setSky(p: number) {
@@ -103,7 +104,18 @@ function setSky(p: number) {
   root.setProperty('--sky-mid', mix(a.mid, b.mid));
   root.setProperty('--sky-low', mix(a.low, b.low));
   root.setProperty('--dusk', p.toFixed(3));
-  document.body.classList.toggle('night', p > 0.72);
+}
+
+// The city's windows follow the climb; a slow twinkle keeps idle screens alive.
+let twinkler = 0;
+function ambient(on: boolean) {
+  clearInterval(twinkler);
+  twinkler = 0;
+  if (on && !reduceMotion.matches) twinkler = window.setInterval(twinkle, 1700);
+}
+
+function cityFor(m: number) {
+  return 0.1 + 0.85 * (m / 330);
 }
 
 // ---------- shell ----------
@@ -111,8 +123,11 @@ function setSky(p: number) {
 function boot() {
   document.body.innerHTML = `
     <div class="sky" aria-hidden="true"></div>
+    <div class="stars" aria-hidden="true">${starsSvg()}</div>
+    <div class="haze" aria-hidden="true"></div>
     <div class="stage" aria-hidden="false">${towerSvg({ id: 'big' })}</div>
     <div class="roofs" aria-hidden="true">${roofsSvg()}</div>
+    <div class="grain" aria-hidden="true"></div>
     <div class="shell">
       <header class="top">
         <button class="wordmark" type="button" data-act="home" aria-label="Parisillion, back to the start">Parisillion</button>
@@ -164,6 +179,7 @@ function setHeight(m: number, animate = true) {
 
 function show(screen: Screen) {
   stopTimer();
+  ambient(screen === 'home' || screen === 'results' || screen === 'locked' || screen === 'intro');
   app.screen = screen;
   document.body.dataset.screen = screen;
   document.body.dataset.phase = screen === 'guess' ? app.playing?.phase ?? '' : '';
@@ -178,10 +194,12 @@ function show(screen: Screen) {
 const render: Record<Screen, () => string> = {
   home: () => `
     <section class="screen home">
-      <h1 class="title">Parisillion</h1>
-      <p class="lede">How well do you know your person? Guess what they’d say, and climb the Eiffel Tower.</p>
-      ${app.notice ? `<p class="notice" role="alert">${esc(app.notice)}</p>` : ''}
-      <div class="actions"><button class="btn primary" type="button" data-act="start">Start a game</button></div>
+      <div class="home-hero">
+        <h1 class="title">Parisillion</h1>
+        <p class="lede">How well do you know your person? Guess what they’d say, and climb the Eiffel Tower.</p>
+        ${app.notice ? `<p class="notice" role="alert">${esc(app.notice)}</p>` : ''}
+        <div class="actions"><button class="btn primary" type="button" data-act="start">Start a game</button></div>
+      </div>
       <div class="how">
         <h2 class="sr-only">How it works</h2>
         <ol class="how-steps">
@@ -365,39 +383,46 @@ const render: Record<Screen, () => string> = {
 const after: Partial<Record<Screen, () => void>> = {
   home: () => {
     setDots([]);
-    setSky(0.48);
-    setHeight(0, false);
+    setSky(0.62);
+    setHeight(330, false);
+    setCityLights(0.55);
     app.notice = '';
   },
   setup: () => {
     setDots([]);
     setSky(0.3);
+    setHeight(330, false);
+    setCityLights(0.2);
     $<HTMLInputElement>(app.names.a ? '#nameB' : '#nameA')?.focus();
   },
   answer: () => {
     const s = app.answering!;
     setDots(s.ids.map((_, i) => (i === s.i ? 'now' : s.answers[i]?.trim() ? 'done' : 'todo')));
-    setSky(0.22);
+    setSky(0.16 + 0.04 * s.i);
+    setCityLights(0.12 + 0.03 * s.i);
     const input = $<HTMLInputElement>('#ans');
     input?.focus();
   },
   locked: () => {
     setDots([]);
-    setSky(0.4);
+    setSky(0.42);
+    setCityLights(0.4, true);
     requestAnimationFrame(() => setTimeout(() => $('.lock')?.classList.add('closed'), reduceMotion.matches ? 0 : 250));
     $<HTMLElement>('[data-act="pass"]')?.focus();
   },
   intro: () => {
     setDots([]);
-    setSky(0.15);
-    setHeight(0, false);
+    setSky(0);
+    // The guesser starts in the dark: the tower's lights drain away, to be won back.
+    setHeight(0, true);
+    setCityLights(cityFor(0));
     $<HTMLElement>('[data-act="go"]')?.focus();
   },
   guess: () => {
     const p = app.playing!;
     setDots(p.q.map((_, i) => (i < p.results.length ? p.results[i].tier : i === p.i && p.phase !== 'reveal' ? 'now' : 'todo')));
     const m = heightFor(total(p.results));
-    setSky(0.12 + 0.88 * (m / 330));
+    setSky(m / 330);
     if (p.phase === 'ask') {
       $<HTMLInputElement>('#g')?.focus();
       startTimer();
@@ -408,9 +433,15 @@ const after: Partial<Record<Screen, () => void>> = {
     const p = app.playing!;
     setDots(p.results.map((r) => r.tier));
     const m = heightFor(total(p.results));
-    setSky(0.12 + 0.88 * (m / 330));
+    setSky(m / 330);
     setHeight(0, false);
-    requestAnimationFrame(() => setTimeout(() => setHeight(m), reduceMotion.matches ? 0 : 200));
+    setCityLights(0.05);
+    requestAnimationFrame(() =>
+      setTimeout(() => {
+        setHeight(m);
+        setCityLights(m >= 330 ? 1 : cityFor(m), true);
+      }, reduceMotion.matches ? 0 : 200),
+    );
     if (p.fromLink) history.replaceState(null, '', location.pathname);
     $<HTMLElement>('.climbed')?.focus?.();
   },
@@ -531,7 +562,12 @@ function reveal() {
     requestAnimationFrame(() => requestAnimationFrame(() => flip.classList.add('turned')));
   }
   const m = heightFor(total(p.results));
-  setTimeout(() => setHeight(m), reduceMotion.matches ? 0 : 450);
+  setTimeout(() => {
+    setHeight(m);
+    setSky(m / 330);
+    // A good guess switches on a cascade of windows; a blank one turns a light off.
+    setCityLights(cityFor(m), true, r.tier === 'zut' ? 1 : 0);
+  }, reduceMotion.matches ? 0 : 450);
   announce(`${p.a} said ${r.answer}. ${TIERS[r.tier].name}, plus ${r.points}. ${r.note}`);
 }
 
