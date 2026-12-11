@@ -1,0 +1,32 @@
+{
+  "name": "parisillion",
+  "version": "1.0.0",
+  "description": "A guessing game for couples, set in Paris.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "check": "tsc --noEmit && tsc --noEmit -p functions"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cybercryptixcoder/parisillion.git"
+  },
+  "license": "UNLICENSED",
+  "bugs": {
+    "url": "https://github.com/cybercryptixcoder/parisillion/issues"
+  },
+  "homepage": "https://github.com/cybercryptixcoder/parisillion#readme",
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261209.1",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6",
+    "wrangler": "^4.173.1"
+  },
+  "dependencies": {
+    "@fontsource-variable/bodoni-moda": "^5.3.1",
+    "@fontsource-variable/sofia-sans": "^5.3.1",
+    "@fontsource-variable/sofia-sans-condensed": "^5.3.1"
+  },
+  "private": true,
+  "type": "module"
+}
