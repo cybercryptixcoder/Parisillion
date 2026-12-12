@@ -16,6 +16,7 @@ export interface StillScene {
   w: number;
   h: number;
   tower: { baseY: number; topY: number; x: number } | null;
+  depthPivot?: number; // depth of the tower: the plane that stays still while the camera moves
   lights: StillLight[];
 }
 
@@ -38,6 +39,9 @@ uniform sampler2D uDelta;
 uniform sampler2D uIds;
 uniform sampler2D uW;
 uniform sampler2D uTable;
+uniform sampler2D uDepth;
+uniform vec2 uPar;   // parallax: how far the nearest layer slides, in uv
+uniform float uPivot; // the depth that stays put (the tower)
 uniform vec2 uSize;
 uniform float uAmbient;
 uniform vec3 uNight;
@@ -80,7 +84,13 @@ float hash(vec2 p) {
   return fract((p3.x + p3.y) * p3.z);
 }
 void main() {
-  vec2 uv = clamp(vUv, 0.0, 1.0);
+  // 2.5D parallax: find the picture point that lands here once each layer is shifted by its depth.
+  vec2 uv = vUv;
+  for (int i = 0; i < 6; i++) {
+    float d = texture(uDepth, clamp(uv, 0.0, 1.0)).r;
+    uv = vUv - uPar * (d - uPivot);
+  }
+  uv = clamp(uv, 0.0, 1.0);
   vec3 base = texture(uBase, uv).rgb;
   vec3 light = texture(uDelta, uv).rgb * gainSmooth(uv);
   vec3 c = base * uAmbient * uNight + light;
@@ -89,6 +99,14 @@ void main() {
   s += (hash(gl_FragCoord.xy + fract(uTime * 7.31) * 911.0) - 0.5) * (0.05 - 0.03 * lum);
   o = vec4(s, 1.0);
 }`;
+
+interface Anchor {
+  px: number;
+  py: number;
+  sx: number;
+  sy: number;
+  zoom: number;
+}
 
 interface Fade {
   from: number;
@@ -110,12 +128,17 @@ export class Still {
   private dirty = true;
   private ambient = { v: 1, from: 1, to: 1, t0: 0, dur: 1 };
   private night = [1, 1, 1];
-  private focusX = 0.5;
-  private focusY = 0.5;
-  private zoom = 1;
-  private cam: { from: [number, number, number]; to: [number, number, number]; t0: number; dur: number } | null = null;
+  // The camera: picture point (px, py) in uv is held at screen point (sx, sy), at a zoom.
+  private anchor: Anchor = { px: 0.5, py: 0.5, sx: 0.5, sy: 0.5, zoom: 1 };
+  private cam: { from: Anchor; to: Anchor; t0: number; dur: number } | null = null;
   view = { x0: 0, y0: 0, x1: 1, y1: 1 };
   onFrame?: () => void;
+  // Parallax: a crane (the camera rising), a pointer tilt, and a slow idle sway.
+  private crane = { v: 0, to: 0 };
+  private tilt = { x: 0, y: 0, tx: 0, ty: 0 };
+  sway = true;
+  private lastDraw = 0;
+  private par = [0, 0];
 
   private constructor(
     private canvas: HTMLCanvasElement,
@@ -179,11 +202,14 @@ export class Still {
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
 
-    const [base, delta, ids, w] = await Promise.all(['base.jpg', 'delta.webp', 'ids.png', 'weights.png'].map((f) => this.image(`${dir}/${f}`)));
+    const [base, delta, ids, w, depth] = await Promise.all(
+      ['base.jpg', 'delta.webp', 'ids.webp', 'weights.webp', 'depth.jpg'].map((f) => this.image(`${dir}/${f}`)),
+    );
     this.upload('base', base, gl.SRGB8_ALPHA8, gl.LINEAR);
     this.upload('delta', delta, gl.SRGB8_ALPHA8, gl.LINEAR);
     this.upload('ids', ids, gl.RGBA8, gl.NEAREST);
     this.upload('w', w, gl.RGBA8, gl.NEAREST);
+    this.upload('depth', depth, gl.RGBA8, gl.LINEAR);
     const t = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, 256, 1);
@@ -193,22 +219,21 @@ export class Still {
     this.resize();
   }
 
-  /** Where the picture's focus sits; the cover crop keeps it in view. zoom > 1 crops tighter. */
-  setFocus(x: number, y: number, zoom = 1, dur = 0) {
+  /** Holds picture point (px, py), in uv, at screen point (sx, sy), as fractions; zoom > 1 is closer. */
+  setAnchor(px: number, py: number, sx: number, sy: number, zoom = 1, dur = 0) {
+    const to = { px, py, sx, sy, zoom: Math.max(1, zoom) };
     if (dur > 0) {
-      this.cam = { from: [this.focusX, this.focusY, this.zoom], to: [x, y, zoom], t0: performance.now(), dur };
+      this.cam = { from: { ...this.anchor }, to, t0: performance.now(), dur };
       this.kick();
       return;
     }
     this.cam = null;
-    this.focusX = x;
-    this.focusY = y;
-    this.zoom = zoom;
+    this.anchor = to;
     this.resize();
   }
 
   resize() {
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = Math.min(1.75, window.devicePixelRatio || 1);
     const cw = Math.max(1, Math.round(this.canvas.clientWidth * dpr));
     const ch = Math.max(1, Math.round(this.canvas.clientHeight * dpr));
     if (this.canvas.width !== cw || this.canvas.height !== ch) {
@@ -222,10 +247,11 @@ export class Still {
     let sh = 1;
     if (ca > ia) sh = ia / ca;
     else sw = ca / ia;
-    sw /= this.zoom;
-    sh /= this.zoom;
-    const x0 = Math.min(1 - sw, Math.max(0, this.focusX - sw / 2));
-    const y0 = Math.min(1 - sh, Math.max(0, this.focusY - sh / 2));
+    const a = this.anchor;
+    sw /= a.zoom;
+    sh /= a.zoom;
+    const x0 = Math.min(1 - sw, Math.max(0, a.px - a.sx * sw));
+    const y0 = Math.min(1 - sh, Math.max(0, a.py - a.sy * sh));
     this.view = { x0, y0, x1: x0 + sw, y1: y0 + sh };
     this.dirty = true;
     if (!this.inFrame) this.kick();
@@ -261,6 +287,19 @@ export class Still {
 
   levelOf(id: number) {
     return this.level[id];
+  }
+
+  /** How far the camera has risen, 0–1: near layers slide down past the tower. */
+  setCrane(c: number) {
+    this.crane.to = c;
+    this.kick();
+  }
+
+  /** Pointer position over the window, -1…1 on each axis, for a gentle tilt. */
+  setTilt(x: number, y: number) {
+    this.tilt.tx = x;
+    this.tilt.ty = y;
+    this.kick();
   }
 
   /** Night falls: overall brightness of the unlit picture, eased. */
@@ -306,16 +345,29 @@ export class Still {
     }
     if (this.cam) {
       const k = Math.min(1, (now - this.cam.t0) / this.cam.dur);
-      const e = 1 - Math.pow(1 - k, 3);
-      const [fx, fy, fz] = this.cam.from;
-      const [tx, ty, tz] = this.cam.to;
-      this.focusX = fx + (tx - fx) * e;
-      this.focusY = fy + (ty - fy) * e;
-      this.zoom = fz + (tz - fz) * e;
+      const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      const f = this.cam.from;
+      const t = this.cam.to;
+      const lerp = (a: number, b: number) => a + (b - a) * e;
+      this.anchor = { px: lerp(f.px, t.px), py: lerp(f.py, t.py), sx: lerp(f.sx, t.sx), sy: lerp(f.sy, t.sy), zoom: lerp(f.zoom, t.zoom) };
       this.resize();
       if (k >= 1) this.cam = null;
       else busy = true;
     }
+    // ease the crane and the tilt; sway drifts on its own
+    const dc = this.crane.to - this.crane.v;
+    this.crane.v += dc * 0.045;
+    if (Math.abs(dc) > 0.0005) busy = true;
+    else this.crane.v = this.crane.to;
+    const dx = this.tilt.tx - this.tilt.x;
+    const dy = this.tilt.ty - this.tilt.y;
+    this.tilt.x += dx * 0.06;
+    this.tilt.y += dy * 0.06;
+    if (Math.abs(dx) + Math.abs(dy) > 0.001) busy = true;
+    const ts = now / 1000;
+    const swayX = this.sway ? 0.0045 * Math.sin(ts * 0.21) + 0.002 * Math.sin(ts * 0.53) : 0;
+    const swayY = this.sway ? 0.0025 * Math.sin(ts * 0.17 + 1.3) : 0;
+    this.par = [swayX + this.tilt.x * 0.012, this.crane.v * 0.034 + swayY + this.tilt.y * 0.008];
     const a = this.ambient;
     if (a.v !== a.to) {
       const k = Math.min(1, (now - a.t0) / a.dur);
@@ -323,10 +375,14 @@ export class Still {
       if (k < 1) busy = true;
       else a.v = a.to;
     }
-    this.draw(now);
+    // Idle sway runs at ~30 fps; anything changing runs every frame.
+    if (busy || this.fades.size || now - this.lastDraw > 33) {
+      this.draw(now);
+      this.lastDraw = now;
+    }
     this.inFrame = false;
     this.onFrame?.();
-    if (busy || this.fades.size) this.kick();
+    if (busy || this.fades.size || this.sway) this.kick();
   }
 
   private draw(now: number) {
@@ -352,6 +408,9 @@ export class Still {
     bind('uIds', 2, this.tex.ids);
     bind('uW', 3, this.tex.w);
     bind('uTable', 4, this.tex.table);
+    bind('uDepth', 5, this.tex.depth);
+    gl.uniform2f(gl.getUniformLocation(this.prog, 'uPar'), this.par[0], this.par[1]);
+    gl.uniform1f(gl.getUniformLocation(this.prog, 'uPivot'), this.scene.depthPivot ?? 0.2);
     const v = this.view;
     gl.uniform4f(gl.getUniformLocation(this.prog, 'uView'), v.x0, v.y0, v.x1, v.y1);
     gl.uniform2f(gl.getUniformLocation(this.prog, 'uSize'), this.scene.w, this.scene.h);

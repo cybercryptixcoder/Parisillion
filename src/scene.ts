@@ -128,13 +128,31 @@ function paintSky(p: number) {
   still.setNight([1 - 0.12 * p, 1 - 0.08 * p, 1 + 0.02 * p]);
 }
 
-function cameraFor(kind: 'wide' | 'tower', scroll = 0) {
-  if (!still) return;
-  const t = still.scene.tower;
-  const portrait = still.scene.h > still.scene.w;
-  const fx = t ? t.x / still.scene.w : 0.5;
-  if (kind === 'tower' && t) still.setFocus(fx, (t.topY + t.baseY) / 2 / still.scene.h + 0.06, portrait ? 1.06 : 1.08, reduceMotion.matches ? 0 : 1600);
-  else still.setFocus(portrait ? fx : 0.6, 0.55 - 0.08 * scroll, 1 + 0.03 * scroll, 0);
+/**
+ * The camera. While guessing it follows the climb: the point you've reached on the tower is held
+ * in view and the city slides down past it, nearer roofs faster than farther ones. Elsewhere it
+ * holds a wider shot of the tower. On phones the interface sits low, so the tower sits high.
+ */
+function cameraFor(kind: 'wide' | 'tower', opts: { scroll?: number; dur?: number } = {}) {
+  if (!still?.scene.tower) return;
+  const sc = still.scene;
+  const t = sc.tower!;
+  const portrait = sc.h > sc.w;
+  const narrow = innerWidth < 900;
+  const px = t.x / sc.w;
+  const dur = reduceMotion.matches ? 0 : (opts.dur ?? 1800);
+  const climb = current.height / 330;
+  const scroll = opts.scroll ?? 0;
+  const sx = narrow ? 0.5 : 0.7;
+  if (kind === 'tower') {
+    const py = towerY(current.height) / sc.h;
+    still.setCrane(climb);
+    still.setAnchor(px, py, sx, narrow ? 0.3 : 0.5, portrait ? 1.28 : 1.22, dur);
+  } else {
+    const mid = (t.topY + t.baseY) / 2 / sc.h;
+    still.setCrane(0.15 + 0.5 * scroll);
+    still.setAnchor(px, mid - 0.04 * scroll, sx, narrow ? 0.24 : 0.42, (portrait ? 1.1 : 1.08) + 0.06 * scroll, scroll ? 0 : dur);
+  }
 }
 
 async function openPainting() {
@@ -157,8 +175,17 @@ async function openPainting() {
     paintSky(current.sky);
     paintTower(current.height, false);
     paintCity(current.lights, false);
-    cameraFor(current.camera);
-    window.addEventListener('resize', () => s.resize());
+    s.sway = !reduceMotion.matches;
+    cameraFor(current.camera, { dur: 0 });
+    window.addEventListener('resize', () => {
+      s.resize();
+      cameraFor(current.camera, { dur: 0 });
+    });
+    // a gentle tilt with the mouse on desktop
+    window.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse' || reduceMotion.matches) return;
+      s.setTilt((e.clientX / innerWidth - 0.5) * 2, (e.clientY / innerHeight - 0.5) * 2);
+    });
     document.body.classList.add('painted');
   } catch (e) {
     console.warn('painted scene unavailable', e);
@@ -196,7 +223,7 @@ export const scene = {
         scrollBoost = Math.min(1, scrollY / max);
         if (still) {
           paintCity(current.lights + (1 - current.lights) * scrollBoost, true);
-          cameraFor('wide', scrollBoost);
+          cameraFor('wide', { scroll: scrollBoost });
         } else setCityLights(current.lights + (1 - current.lights) * scrollBoost, true);
       },
       { passive: true },
@@ -213,7 +240,9 @@ export const scene = {
     if (s.height !== undefined) {
       const m = Math.round(s.height);
       if (!animate) shown.me = m;
+      const moved = m !== current.height;
       current.height = m;
+      if (moved && current.camera === 'tower' && s.camera === undefined) cameraFor('tower', { dur: animate ? 2200 : 0 });
       setTowerHeight(document, m, animate);
       setMiniHeight(document, m);
       paintTower(m, animate);
@@ -237,9 +266,10 @@ export const scene = {
       setCityLights(current.lights, false, 1);
       paintCity(current.lights, false, 1);
     }
-    if (s.camera !== undefined && s.camera !== current.camera) {
+    if (s.camera !== undefined) {
+      const changed = s.camera !== current.camera;
       current.camera = s.camera;
-      cameraFor(s.camera);
+      if (changed || s.camera === 'tower') cameraFor(s.camera, { dur: animate ? 1800 : 0 });
     }
     placeMarks();
   },
@@ -257,3 +287,6 @@ export const scene = {
     }, 1500);
   },
 };
+
+// Development only: lets test scripts drive the scene directly.
+if (import.meta.env.DEV) (window as unknown as { __scene: typeof scene }).__scene = scene;

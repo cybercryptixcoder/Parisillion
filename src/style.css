@@ -519,3 +519,20 @@ body.no-marker .still-marks .mark { display: none; }
 @media (max-width: 899px) {
   .mark.partner { display: none; }
 }
+
+/* Phones with the painting: the picture above, the game below, like a postcard. */
+@media (max-width: 899px) {
+  body.painted .shell { padding-bottom: 26px; }
+  body.painted main { display: flex; flex-direction: column; justify-content: flex-end; padding-top: 34dvh; }
+  body.painted .shell::before {
+    background:
+      linear-gradient(0deg, rgb(9 13 34 / 0.92) 0%, rgb(9 13 34 / 0.78) 34%, rgb(9 13 34 / 0.25) 56%, rgb(9 13 34 / 0) 66%),
+      linear-gradient(180deg, rgb(9 13 34 / 0.5) 0%, rgb(9 13 34 / 0) 12%);
+  }
+  body.painted[data-screen='home'] main { display: block; padding-top: 0; }
+  body.painted[data-screen='home'] .home-hero { min-height: calc(100dvh - 46px); display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 8px; }
+  body.painted[data-screen='home'] .title { margin-top: 0; font-size: clamp(52px, 15vw, 80px); }
+  body.painted[data-screen='home'] .lede { font-size: 17.5px; margin-bottom: 18px; }
+  body.painted .lock-wrap { margin-top: 0; }
+  body.painted[data-screen='results'] main { padding-top: 40dvh; }
+}
