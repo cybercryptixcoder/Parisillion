@@ -13,7 +13,7 @@ export interface Tier {
 export const TIERS: Record<TierKey, Tier> = {
   same: { key: 'same', name: 'One in a Parisillion', points: 100, heart: '❤️', meaning: 'Same answer' },
   close: { key: 'close', name: 'Ooh là là', points: 85, heart: '🧡', meaning: 'Same idea, one detail off' },
-  warm: { key: 'warm', name: 'Très bien', points: 60, heart: '💛', meaning: 'Right neighbourhood' },
+  warm: { key: 'warm', name: 'Très bien', points: 60, heart: '💛', meaning: 'Right neighborhood' },
   lukewarm: { key: 'lukewarm', name: 'Comme ci, comme ça', points: 30, heart: '🩵', meaning: 'A loose link' },
   far: { key: 'far', name: 'Pardon?', points: 10, heart: '🤍', meaning: 'Not quite' },
   zut: { key: 'zut', name: 'Zut!', points: 0, heart: '🖤', meaning: 'No guess' },

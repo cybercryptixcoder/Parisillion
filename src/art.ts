@@ -132,6 +132,11 @@ export function towerSvg({ id, labels = true }: TowerOptions): string {
   </g>
   <path d="${path}" fill="none" stroke="#3F2C1C" stroke-width="0.55" stroke-opacity="0.55" fill-rule="evenodd"/>
   ${labels ? tick(57, '1st floor') + tick(115.7, '2nd floor') + tick(276, 'Summit') : ''}
+  <g class="tw-partner">
+    <line x1="${f(-W(0) - 4)}" x2="${f(W(0) + 4)}" y1="${Y(0)}" y2="${Y(0)}"/>
+    <circle class="tw-pdot" cx="0" cy="${Y(0)}" r="2.4"/>
+    <text class="tw-plabel" x="0" y="${Y(0)}" text-anchor="end"><tspan class="tw-pname"></tspan><tspan class="tw-pnum" dx="2"></tspan><tspan class="tw-unit" dx="1.5">m</tspan></text>
+  </g>
   <g class="tw-marker">
     <line x1="${f(-W(0) - 4)}" x2="${f(W(0) + 4)}" y1="${Y(0)}" y2="${Y(0)}"/>
     <circle class="tw-glow" cx="0" cy="${Y(0)}" r="9"/>
@@ -164,6 +169,27 @@ export function setTowerHeight(root: ParentNode, m: number, animate = true) {
     label.setAttribute('y', String(f(Y(0) + 4.2)));
     num.textContent = String(m);
     svg.dataset.m = String(m);
+  });
+}
+
+/** A second marker on the left: how high the partner climbed. Pass null to hide it. */
+export function setPartnerHeight(root: ParentNode, m: number | null, name = '') {
+  root.querySelectorAll<SVGSVGElement>('svg.tower').forEach((svg) => {
+    const g = svg.querySelector<SVGGElement>('.tw-partner');
+    if (!g) return;
+    g.classList.toggle('on', m !== null);
+    if (m === null) return;
+    const hw = (m >= 276 ? Math.max(W(Math.min(m, 290)), 3) : W(m)) + 5;
+    g.style.transform = `translateY(${f(-m)}px)`;
+    const line = g.querySelector('line')!;
+    line.setAttribute('x1', String(f(-hw)));
+    line.setAttribute('x2', String(f(hw)));
+    g.querySelector('circle')!.setAttribute('cx', String(f(-hw - 4)));
+    const label = g.querySelector<SVGTextElement>('.tw-plabel')!;
+    label.setAttribute('x', String(f(-hw - 10)));
+    label.setAttribute('y', String(f(Y(0) + 4.2)));
+    g.querySelector('.tw-pname')!.textContent = name ? name + ' ' : '';
+    g.querySelector('.tw-pnum')!.textContent = String(m);
   });
 }
 

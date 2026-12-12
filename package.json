@@ -23,9 +23,9 @@
     "wrangler": "^4.173.1"
   },
   "dependencies": {
-    "@fontsource-variable/bodoni-moda": "^5.3.1",
     "@fontsource-variable/sofia-sans": "^5.3.1",
-    "@fontsource-variable/sofia-sans-condensed": "^5.3.1"
+    "@fontsource-variable/sofia-sans-condensed": "^5.3.1",
+    "@fontsource/gloock": "^5.3.1"
   },
   "private": true,
   "type": "module"

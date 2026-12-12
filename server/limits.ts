@@ -61,6 +61,13 @@ export function today(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+/** True when today's spend can't fit another call; scoring falls back to the players. */
+export async function meterFull(db: D1Database, day = today()): Promise<boolean> {
+  await ensureSchema(db);
+  const row = (await db.prepare('SELECT micro_usd FROM spend WHERE day = ?1').bind(day).first()) as { micro_usd: number } | null;
+  return !!row && row.micro_usd + RESERVE > DAILY_CAP_MICRO_USD;
+}
+
 /** Reserves room for one call. False when today's cap is reached. */
 export async function reserve(db: D1Database, day = today()): Promise<boolean> {
   await ensureSchema(db);
