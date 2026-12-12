@@ -1,6 +1,6 @@
 # Third-party notices
 
-Parisillion is all rights reserved (see `LICENSE`), except for the components below, which keep their own licences. The drawn illustrations (the Eiffel Tower, the rooftops, the love lock, the street plaques) are original and drawn in code for this project. The light compositing in `src/stills.ts`, and the analysis that prepares its scenes, come from my own project Living Stills.
+Parisillion is all rights reserved (see `LICENSE`), except for the components below, which keep their own licences. The drawn illustrations (the Eiffel Tower, the rooftops, the love lock, the street plaques) are original and drawn in code for this project. The two painted Paris backgrounds in `public/scenes/` are AI-generated images Shreyas Naik made for this project. The light compositing in `src/stills.ts`, and the analysis that prepares its scenes, come from my own project Living Stills.
 
 | Component | Used for | Licence | Copyright |
 |---|---|---|---|
