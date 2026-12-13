@@ -1,0 +1,9 @@
+{
+  "note": "Hand edits after reading the pipeline's pick on 2026-12-13. Reasons in docs/QUESTIONS.md, Part 3.",
+  "drop": ["c191", "c252", "c235", "c233", "c024", "c010", "c011", "c063", "c046", "c281", "c095", "c206"],
+  "reword": {
+    "c222": "Which pizza topping do you always add?",
+    "c229": "Which film do you always stop and watch when it’s on TV?"
+  },
+  "kind": { "c277": "A person", "c270": "A person" }
+}
