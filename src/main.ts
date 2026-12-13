@@ -1,6 +1,7 @@
 import '@fontsource/gloock/400.css';
 import '@fontsource-variable/sofia-sans/wght.css';
 import '@fontsource-variable/sofia-sans-condensed/wght.css';
+import './ui/system.css';
 import './style.css';
 
 import { api, ApiError, type CoupleState, type GuessView, type RoundView } from './api';
@@ -78,6 +79,7 @@ function boot() {
   document.addEventListener('click', onClick);
   document.addEventListener('submit', onSubmit);
   document.addEventListener('input', onInput);
+  window.addEventListener('scroll', deepen, { passive: true });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && (app.screen === 'lobby' || app.screen === 'results')) refresh();
   });
@@ -99,17 +101,101 @@ function announce(text: string) {
   if (live) live.textContent = text;
 }
 
+let lastView = '';
+let lastAnswerIndex = -1;
+
 function show(screen: Screen) {
   stopTimer();
   stopPolling();
+  const main = $('#screen')!;
+  const view = screen === 'guess' ? `guess:${app.guessUi?.i}` : screen;
+  const fresh = view !== lastView;
+  const moved = fresh && !!main.firstElementChild && !reduceMotion.matches;
+  if (moved && lastView.split(':')[0] !== screen) ghostOut(main);
   app.screen = screen;
   document.body.dataset.screen = screen;
   document.body.dataset.phase = screen === 'guess' ? (app.guessUi?.phase ?? '') : '';
-  $('#screen')!.innerHTML = render[screen]();
+  main.innerHTML = render[screen]();
+  if (fresh) $('#screen .screen > .panel')?.classList.add('enter');
+  if (screen === 'guess' && fresh && app.guessUi?.phase === 'ask') $('#screen .plaque.front')?.classList.add('hang');
+  if (screen === 'answer' && !fresh && app.answerIndex !== lastAnswerIndex) $('#screen .plaque')?.classList.add('swap');
+  lastAnswerIndex = screen === 'answer' ? app.answerIndex : -1;
+  lastView = view;
   setDots(screen);
   after[screen]?.();
   scene.ambient(['home', 'lobby', 'results', 'invite', 'join'].includes(screen));
-  window.scrollTo({ top: 0 });
+  if (fresh) window.scrollTo({ top: 0 });
+  deepen();
+}
+
+// The screen that is leaving fades out where it stood while the new one rises in.
+function ghostOut(main: HTMLElement) {
+  const section = main.querySelector<HTMLElement>('.screen');
+  const panel = section?.querySelector<HTMLElement>('.panel') ?? section;
+  if (!section || !panel) return;
+  const r = panel.getBoundingClientRect();
+  if (r.bottom < 0 || r.top > innerHeight) return;
+  const ghost = section.cloneNode(true) as HTMLElement;
+  ghost.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'));
+  ghost.querySelectorAll('.enter').forEach((e) => e.classList.remove('enter'));
+  ghost.setAttribute('aria-hidden', 'true');
+  ghost.inert = true;
+  ghost.classList.add('ghost');
+  const top = r.top - (panel === section ? 0 : panel.offsetTop - section.offsetTop);
+  Object.assign(ghost.style, { position: 'fixed', left: `${section.getBoundingClientRect().left}px`, top: `${top}px`, width: `${section.offsetWidth}px`, margin: '0', zIndex: '4', pointerEvents: 'none' });
+  main.parentElement!.appendChild(ghost);
+  ghost.animate(
+    [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(12px) scale(0.985)' }],
+    { duration: 220, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'forwards' },
+  ).onfinish = () => ghost.remove();
+}
+
+// Long screens (the home steps, the results recap) deepen the shade as you scroll into them.
+function deepen() {
+  const y = window.scrollY;
+  document.body.style.setProperty('--deep', String(Math.min(1, Math.max(0, y / (innerHeight * 0.55)))));
+}
+
+function countUp(root: ParentNode = document) {
+  const els = root.querySelectorAll<HTMLElement>('.count-up');
+  els.forEach((el) => {
+    const to = Number(el.dataset.to ?? el.textContent ?? 0);
+    if (reduceMotion.matches || !to) {
+      el.textContent = String(to);
+      return;
+    }
+    const start = performance.now() + 250;
+    const dur = 1300;
+    el.textContent = '0';
+    const step = (now: number) => {
+      const t = Math.min(1, Math.max(0, (now - start) / dur));
+      const e = 1 - Math.pow(1 - t, 4);
+      el.textContent = String(Math.round(to * e));
+      if (t < 1 && el.isConnected) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+}
+
+function revealOnScroll(selector: string) {
+  if (reduceMotion.matches || !('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        e.target.classList.remove('out');
+        e.target.classList.add('in');
+        io.unobserve(e.target);
+      }
+    },
+    { rootMargin: '0px 0px -8% 0px' },
+  );
+  document.querySelectorAll(selector).forEach((el) => {
+    if (el.getBoundingClientRect().top > innerHeight) {
+      el.classList.add('out');
+      io.observe(el);
+    }
+  });
 }
 
 function setDots(screen: Screen) {
@@ -205,8 +291,12 @@ const render: Record<Screen, () => string> = {
     return `
     <section class="screen home">
       <div class="home-hero">
-        <h1 class="title">Parisillion</h1>
-        <p class="lede">How well do you really know each other? Answer seven questions about yourselves, then guess what the other said. Close guesses climb the Eiffel Tower.</p>
+        <div class="home-head">
+          <h1 class="title">Parisillion</h1>
+          <p class="label home-tag">A guessing game for two, in Paris</p>
+        </div>
+        <div class="home-cta panel">
+        <p class="lede">How well do you really know each other? Answer seven questions, guess your person’s answers, and climb the Eiffel Tower together.</p>
         ${app.notice ? `<p class="notice" role="alert">${esc(app.notice)}</p>` : ''}
         <div class="actions stack">
           ${
@@ -217,13 +307,15 @@ const render: Record<Screen, () => string> = {
           }
           <button class="btn quiet" type="button" data-act="enterKey">I have a couple key</button>
         </div>
+        </div>
       </div>
-      <div class="how">
-        <h2 class="how-title">How it works</h2>
+      <div class="how panel" id="how">
+        <p class="label">How it works</p>
+        <h2 class="how-title">Three steps up the tower</h2>
         <ol class="how-steps">
-          <li>Link up with your person. You get a couple key that keeps the two of you connected.</li>
-          <li>Each of you answers seven questions about yourself, on your own phones or one shared phone.</li>
-          <li>Then each of you guesses what the other said, 30 seconds a question. The closer you get, the higher you climb.</li>
+          <li><span><b>Link up.</b> You get a couple key that keeps the two of you connected.</span></li>
+          <li><span><b>Answer about yourself.</b> Seven questions each, on your own phones or one shared phone.</span></li>
+          <li><span><b>Guess each other.</b> 30 seconds a question. The closer you get, the higher you climb.</span></li>
         </ol>
         <p class="how-fine">Your names, answers and guesses are stored encrypted so you can keep playing, and you can delete them at any time. Guesses are scored by an AI model. <a href="/privacy.html">Privacy</a></p>
       </div>
@@ -232,6 +324,8 @@ const render: Record<Screen, () => string> = {
 
   create: () => `
     <section class="screen create">
+      <div class="panel">
+      <p class="label eyebrow">A new couple</p>
       <h2>Who’s playing?</h2>
       <form class="form" data-form="create" novalidate>
         <label class="label" for="nameA">Your name</label>
@@ -239,11 +333,12 @@ const render: Record<Screen, () => string> = {
         <label class="label" for="nameB">Your person’s name</label>
         <input class="input" id="nameB" maxlength="${LIMITS.name}" autocomplete="off" required>
         <p class="error" role="alert">${esc(app.error)}</p>
-        <div class="actions">
-          <button class="btn primary" type="submit" ${app.busy ? 'disabled aria-busy="true"' : ''}>${app.busy ? 'Linking…' : 'Link us'}</button>
+        <div class="actions split">
           <button class="btn quiet" type="button" data-act="home">Back</button>
+          <button class="btn primary" type="submit" ${app.busy ? 'disabled aria-busy="true"' : ''}>${app.busy ? 'Linking…' : 'Link us'}</button>
         </div>
       </form>
+      </div>
     </section>`,
 
   invite: () => {
@@ -251,45 +346,55 @@ const render: Record<Screen, () => string> = {
     const share = 'share' in navigator;
     return `
     <section class="screen invite">
-      <div class="lock-wrap">${scene.loveLock(s.names[0], s.names[1], false)}</div>
-      <h2>You’re linked</h2>
-      <p class="body">This is your couple key. Either of you can open your game with it on any device, whenever you want another round.</p>
-      <p class="key-plaque" aria-label="Couple key ${s.key.split('').join(' ')}">${formatKey(s.key)}</p>
+      <div class="panel">
+      <div class="lock-row">
+        <div class="lock-wrap">${scene.loveLock(s.names[0], s.names[1], false)}</div>
+        <div><p class="label">Couple key made</p><h2>You’re linked</h2></div>
+      </div>
+      <p class="body">Either of you can open your game with this key on any device, whenever you want another round.</p>
+      <p class="key-plaque plaque" aria-label="Couple key ${s.key.split('').join(' ')}">${formatKey(s.key)}</p>
       <div class="actions stack">
         <button class="btn primary" type="button" data-act="sendLink">${share ? `Send ${esc(them())} the link` : `Copy the link for ${esc(them())}`}</button>
         <button class="btn secondary" type="button" data-act="sharedHere">${esc(them())} is here, we’ll share this phone</button>
         <button class="btn quiet" type="button" data-act="lobby">Continue</button>
       </div>
       <p class="hint" id="link-status" role="status"></p>
+      </div>
     </section>`;
   },
 
   enterKey: () => `
     <section class="screen enter-key">
+      <div class="panel">
+      <p class="label eyebrow">Welcome back</p>
       <h2>Open your game</h2>
       <form class="form" data-form="key" novalidate>
         <label class="label" for="key">Couple key</label>
         <input class="input key-input" id="key" maxlength="9" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="abcd-2345">
         <p class="error" role="alert">${esc(app.notice)}</p>
-        <div class="actions">
-          <button class="btn primary" type="submit">Open</button>
+        <div class="actions split">
           <button class="btn quiet" type="button" data-act="home">Back</button>
+          <button class="btn primary" type="submit">Open</button>
         </div>
       </form>
+      </div>
     </section>`,
 
   join: () => {
     const j = app.joining!;
     return `
     <section class="screen join">
-      <div class="lock-wrap small">${scene.loveLock(j.names[0], j.names[1], true)}</div>
-      <h2>${esc(j.names[0])} &amp; ${esc(j.names[1])}</h2>
-      <p class="body">Which one are you?</p>
+      <div class="panel">
+      <div class="lock-row">
+        <div class="lock-wrap small">${scene.loveLock(j.names[0], j.names[1], true)}</div>
+        <div><p class="label">Which one are you?</p><h2>${esc(j.names[0])} <span class="couple-amp">&amp;</span> ${esc(j.names[1])}</h2></div>
+      </div>
       <div class="who-pick">
         <button class="btn secondary who" type="button" data-act="iam" data-who="0">${esc(j.names[0])}</button>
         <button class="btn secondary who" type="button" data-act="iam" data-who="1">${esc(j.names[1])}</button>
       </div>
-      <button class="btn quiet" type="button" data-act="iam" data-who="0" data-shared="1">We’re sharing one phone</button>
+      <div class="actions center"><button class="btn quiet" type="button" data-act="iam" data-who="0" data-shared="1">We’re sharing one phone</button></div>
+      </div>
     </section>`;
   },
 
@@ -340,13 +445,14 @@ const render: Record<Screen, () => string> = {
     const hist = s.history;
     return `
     <section class="screen lobby">
-      <p class="kicker">${l.shared ? `Playing as ${esc(me())} on a shared phone` : `You’re ${esc(me())}`}</p>
-      <h2 class="couple">${esc(s.names[0])} &amp; ${esc(s.names[1])}</h2>
+      <div class="panel">
+      <p class="label">${l.shared ? `Playing as ${esc(me())} on a shared phone` : `You’re ${esc(me())}`}</p>
+      <h2 class="couple">${esc(s.names[0])} <span class="couple-amp">&amp;</span> ${esc(s.names[1])}</h2>
       ${app.notice ? `<p class="notice" role="alert">${esc(app.notice)}</p>` : ''}
       <div class="card">${card}</div>
       ${
         hist.length
-          ? `<div class="history"><h3>Your rounds</h3><ol>${hist
+          ? `<div class="history"><p class="label">Your rounds</p><ol>${hist
               .slice()
               .reverse()
               .map(
@@ -357,12 +463,13 @@ const render: Record<Screen, () => string> = {
           : ''
       }
       <div class="couple-tools">
-        <p class="key-line">Couple key <button class="key-chip" type="button" data-act="copyKey" aria-label="Copy couple key ${formatKey(s.key)}">${formatKey(s.key)}</button></p>
+        <p class="key-line"><span class="label">Couple key</span> <button class="key-chip" type="button" data-act="copyKey" aria-label="Copy couple key ${formatKey(s.key)}">${formatKey(s.key)}</button></p>
         <p class="hint" id="key-status" role="status"></p>
         <div class="tool-row">
           ${l.shared ? `<button class="btn quiet" type="button" data-act="switch">Switch to ${T}</button>` : ''}
           <button class="btn quiet danger" type="button" data-act="askForget">Forget us</button>
         </div>
+      </div>
       </div>
     </section>`;
   },
@@ -374,7 +481,8 @@ const render: Record<Screen, () => string> = {
     const last = i === ROUND_SIZE - 1;
     return `
     <section class="screen answer">
-      <p class="kicker">Answer as yourself. ${esc(them())} will guess.</p>
+      <div class="panel">
+      <div class="ask-head"><p class="label">Answer as yourself</p><p class="label">${esc(them())} will guess</p></div>
       <div class="plaque">
         <div class="plaque-top"><span class="arr">${arr(i + 1)}</span><span class="count">${slotName(q.slot)}</span></div>
         <p class="q">${esc(q.ask)}</p>
@@ -389,6 +497,7 @@ const render: Record<Screen, () => string> = {
           <button class="btn primary" type="submit" ${app.busy ? 'disabled aria-busy="true"' : ''}>${last ? (app.busy ? 'Locking…' : 'Lock my answers') : 'Next'}</button>
         </div>
       </form>
+      </div>
     </section>`;
   },
 
@@ -401,10 +510,12 @@ const render: Record<Screen, () => string> = {
     const tier = res ? TIERS[res.tier] : null;
     const last = g.i === ROUND_SIZE - 1;
     return `
-    <section class="screen guess">
-      <p class="kicker">${esc(them())} was asked</p>
+    <section class="screen guess${g.phase === 'judging' ? ' judging' : ''}">
+      <div class="panel">
+      <div class="ask-head"><p class="label">${esc(them())} was asked</p><p class="label">Question ${g.i + 1} of ${ROUND_SIZE}</p></div>
       <div class="flip${revealed ? ' turned' : ''}" id="flip">
         <div class="plaque face front" ${revealed ? 'aria-hidden="true"' : ''}>
+          <span class="shine" aria-hidden="true"></span>
           <div class="plaque-top"><span class="arr">${arr(g.i + 1)}</span><span class="clock" id="clock" aria-hidden="true">${GUESS_SECONDS}&#8202;s</span></div>
           <p class="q">${esc(q.theirs)}</p>
           <p class="kind">${esc(q.kind)}</p>
@@ -431,17 +542,17 @@ const render: Record<Screen, () => string> = {
         g.phase === 'ask' || g.phase === 'judging'
           ? `<form class="field" data-form="guess" novalidate>
               <label class="sr-only" for="g">Your guess</label>
-              <input class="input" id="g" maxlength="${LIMITS.answer}" placeholder="What did ${esc(them())} say?" autocomplete="off" enterkeyhint="send" value="${esc(g.guess)}" ${g.phase === 'judging' ? 'readonly' : ''}>
-              <p class="error" role="alert">${g.error ? esc(g.error) : ''}</p>
-              <div class="actions">
+              <div class="field-row">
+                <input class="input" id="g" maxlength="${LIMITS.answer}" placeholder="What did ${esc(them())} say?" autocomplete="off" enterkeyhint="send" value="${esc(g.guess)}" ${g.phase === 'judging' ? 'readonly' : ''}>
                 <button class="btn primary" type="submit" ${g.phase === 'judging' ? 'disabled aria-busy="true"' : ''}>${
                   g.phase === 'judging'
-                    ? '<span class="dots-loading" aria-hidden="true"><i></i><i></i><i></i></span><span class="sr-only">Scoring</span>'
+                    ? '<span class="lamp-wait" aria-hidden="true"><i></i><i></i><i></i></span><span class="sr-only">Scoring</span>'
                     : g.error
                       ? 'Try again'
                       : 'Guess'
                 }</button>
               </div>
+              <p class="error" role="alert">${g.error ? esc(g.error) : ''}</p>
             </form>`
           : ''
       }
@@ -453,7 +564,8 @@ const render: Record<Screen, () => string> = {
                 .join('')}</div></div>`
           : ''
       }
-      ${g.phase === 'reveal' ? `<div class="actions"><button class="btn primary" type="button" data-act="nextGuess" id="next-q">${last ? 'See how high you climbed' : 'Next question'}</button></div>` : ''}
+      ${g.phase === 'reveal' ? `<div class="actions stack reveal-next"><button class="btn primary" type="button" data-act="nextGuess" id="next-q">${last ? 'See how high you climbed' : 'Next question'}</button></div>` : ''}
+      </div>
     </section>`;
   },
 
@@ -467,12 +579,14 @@ const render: Record<Screen, () => string> = {
       const m = heightFor(pts);
       return `
       <section class="screen results">
-        <p class="kicker">Round ${r.n}</p>
-        <h2 class="climbed" tabindex="-1"><span class="climbed-m">${m}<span class="climbed-unit">m</span></span><span class="climbed-of">up the tower</span></h2>
+        <div class="panel">
+        <p class="label">Round ${r.n} · You, guessing ${esc(them())}</p>
+        <h2 class="climbed" tabindex="-1"><span class="climbed-m"><span class="count-up" data-to="${m}">${m}</span><span class="climbed-unit">m</span></span><span class="climbed-of">up the tower</span></h2>
         <p class="level">${levelFor(m)}. ${pts} of ${MAX_POINTS} points.</p>
-        <p class="hearts">${r.mine.map((g) => TIERS[g.tier].heart).join('')}</p>
+        ${pips(r.mine)}
         <p class="status waiting"><span class="pulse" aria-hidden="true"></span>${esc(them())} is still guessing. You’ll see both sides when they finish.</p>
         <div class="actions stack"><button class="btn primary" type="button" data-act="lobby">Back to your game</button></div>
+        </div>
         ${recap(r, false)}
       </section>`;
     }
@@ -480,33 +594,46 @@ const render: Record<Screen, () => string> = {
     const tm = heightFor(r.final.scores[o]);
     return `
     <section class="screen results">
-      <p class="kicker">Round ${r.n}</p>
-      <h2 class="sr-only">How high you each climbed</h2>
+      <div class="panel">
+      <p class="label">Round ${r.n}</p>
+      <h2 class="results-title">${mm === tm ? 'Dead level' : `${mm > tm ? 'You' : esc(them())} climbed higher`}</h2>
       <div class="climbs" tabindex="-1">
-        <div class="climb me"><p class="climb-who">You, guessing ${esc(them())}</p><p class="climb-m">${mm}<span>m</span></p><p class="hearts small">${r.final.guesses[w].map((g) => TIERS[g.tier].heart).join('')}</p></div>
-        <div class="climb them"><p class="climb-who">${esc(them())}, guessing you</p><p class="climb-m">${tm}<span>m</span></p><p class="hearts small">${r.final.guesses[o].map((g) => TIERS[g.tier].heart).join('')}</p></div>
+        <div class="climb me"><p class="climb-who">You, guessing ${esc(them())}</p><p class="climb-m"><span class="count-up" data-to="${mm}">${mm}</span><span>m</span></p>${pips(r.final.guesses[w], true)}</div>
+        <div class="climb them"><p class="climb-who">${esc(them())}, guessing you</p><p class="climb-m"><span class="count-up" data-to="${tm}">${tm}</span><span>m</span></p>${pips(r.final.guesses[o], true)}</div>
       </div>
-      <p class="level">${mm === tm ? 'Dead level: you know each other equally well this round.' : `${mm > tm ? 'You' : esc(them())} climbed higher this round.`}</p>
+      <p class="level">${mm === tm ? 'You know each other equally well this round.' : `${Math.abs(mm - tm)}&#8202;m between you this round.`}</p>
       <div class="actions stack">
         <button class="btn primary" type="button" data-act="newRound">Start round ${r.n + 1}</button>
         <button class="btn secondary" type="button" data-act="shareResult">Share result</button>
         <button class="btn quiet" type="button" data-act="lobby">Back to your game</button>
       </div>
       <p class="hint" id="share-status" role="status"></p>
+      </div>
       ${recap(r, true)}
     </section>`;
   },
 
   forget: () => `
     <section class="screen forget">
+      <div class="panel">
+      <p class="label">Delete your couple</p>
       <h2>Forget ${esc(app.state?.names[0] ?? '')} &amp; ${esc(app.state?.names[1] ?? '')}?</h2>
       <p class="body">This deletes your couple and every round, answer and guess, for both of you. It can’t be undone, and your couple key will stop working.</p>
       <div class="actions stack">
         <button class="btn danger-fill" type="button" data-act="doForget">Delete everything</button>
         <button class="btn quiet" type="button" data-act="lobby">Keep playing</button>
       </div>
+      </div>
     </section>`,
 };
+
+function pips(gs: GuessView[], small = false): string {
+  const cells = Array.from({ length: ROUND_SIZE }, (_, i) => {
+    const g = gs[i];
+    return `<li class="pip${g ? ` tier-${g.tier}` : ''}" style="--n:${i}"><span class="sr-only">${g ? TIERS[g.tier].name : 'Not guessed yet'}</span></li>`;
+  }).join('');
+  return `<ol class="pips${small ? ' small' : ''}" aria-label="Your seven guesses">${cells}</ol>`;
+}
 
 function recap(r: RoundView, both: boolean): string {
   const s = app.state!;
@@ -521,9 +648,10 @@ function recap(r: RoundView, both: boolean): string {
           g.guess ? `“${esc(g.guess)}”` : '<em>nothing</em>'
         }<b>+${g.points}</b></p></div>`
       : '';
-  return `<ol class="recap">${r.questions
+  return `<div class="recap-head"><p class="label">Question by question</p><p class="label">${both ? 'Both sides' : 'Your guesses'}</p></div>
+  <ol class="recap">${r.questions
     .map(
-      (q, i) => `<li class="recap-item">
+      (q, i) => `<li class="recap-item panel">
         <p class="recap-q"><span class="arr">${arr(i + 1)}</span> ${esc(q.ask)}</p>
         ${row(`${esc(them())} said`, mineG[i]?.answer ?? '', 'You', mineG[i])}
         ${both ? row('You said', myAnswers[i] ?? '', them(), theirG[i]) : ''}
@@ -592,6 +720,8 @@ const after: Partial<Record<Screen, () => void>> = {
       ),
     );
     if (!r.final) startPolling();
+    countUp($('#screen')!);
+    revealOnScroll('.recap-item');
   },
   forget: () => scene.set({ sky: 0.8, lights: 0.1, marker: false }),
 };
@@ -614,6 +744,7 @@ function startTimer() {
     if (clock) {
       clock.innerHTML = `${secs}&#8202;s`;
       clock.classList.toggle('low', secs <= 5);
+      clock.closest('.plaque')?.classList.toggle('low', secs <= 5);
     }
     if (!warned && secs <= 10) {
       warned = true;
