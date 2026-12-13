@@ -382,7 +382,7 @@ function summary() {
     <section class="v-card qd-summary">
       <p class="v-kicker">Round ${r.n} · together</p>
       <p class="qd-metres"><span class="qd-count">0</span>&#8202;m</p>
-      <p class="v-body">Up to ${landmarkFor(s.metres)}. ${esc(s.rating)}</p>
+      <p class="v-body">${landmarkFor(s.metres)}. ${esc(s.rating)}</p>
       <ol class="pips qd-sumpips" aria-label="${r.cards.filter((c) => c.agree).length} of ${QUI_CARDS} agreed">${tiers.map((t) => `<li class="pip tier-${t}"></li>`).join('')}</ol>
       <p class="qd-by">Who’s more likely, on cards you agreed</p>
       <dl class="qd-likely">

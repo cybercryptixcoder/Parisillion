@@ -439,7 +439,7 @@ function summary() {
     <section class="v-card du-summary">
       <p class="v-kicker">Round ${r.n} · together</p>
       <p class="du-metres"><span class="du-count">0</span>&#8202;m</p>
-      <p class="v-body">Up to ${landmarkFor(s.metres)}. ${esc(s.rating)}${knew ? ` ${knew}` : ''}</p>
+      <p class="v-body">${landmarkFor(s.metres)}. ${esc(s.rating)}${knew ? ` ${knew}` : ''}</p>
       <ol class="pips du-sumpips" aria-label="${tiers.map((t) => TIERS[t].name).join(', ')}">${tiers.map((t) => `<li class="pip tier-${t}"></li>`).join('')}</ol>
       ${r.autoCalls.some(Boolean) ? `<p class="v-hint">The AI made ${r.autoCalls[0] && r.autoCalls[1] ? 'both sets of' : `${name(r.autoCalls[0] ? 0 : 1)}’s`} calls after the wait.</p>` : ''}
       <div class="v-actions v-stack">

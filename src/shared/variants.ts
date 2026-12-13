@@ -22,12 +22,16 @@ export function ratingLine(points: number, max: number): string {
   return 'Strangers on the Métro. Again?';
 }
 
+/** Where a climb ended, as a short sentence: "Past the 2nd floor", "Just short of the summit". */
 export function landmarkFor(m: number): string {
-  if (m >= 330) return 'the very tip';
-  if (m >= 276) return 'the summit';
-  if (m >= 116) return 'the 2nd floor';
-  if (m >= 57) return 'the 1st floor';
-  return 'the lawn';
+  if (m >= 330) return 'Right to the very tip';
+  if (m >= 276) return 'Up to the summit';
+  if (m >= 250) return 'Just short of the summit';
+  if (m >= 116) return 'Past the 2nd floor';
+  if (m >= 100) return 'Nearly at the 2nd floor';
+  if (m >= 57) return 'Past the 1st floor';
+  if (m >= 45) return 'Nearly at the 1st floor';
+  return 'Still on the lawn';
 }
 
 export function shareCard(variantName: string, date: Date, tiers: TierKey[], metres: number): string {

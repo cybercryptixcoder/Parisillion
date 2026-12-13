@@ -483,7 +483,7 @@ function summary() {
     <section class="v-card vr-summary">
       <p class="v-kicker">Round ${r.n} · together</p>
       <p class="vr-metres"><span class="vr-count">0</span>&#8202;m</p>
-      <p class="v-body">Up to ${landmarkFor(s.metres)}. ${esc(s.rating)}</p>
+      <p class="v-body">${landmarkFor(s.metres)}. ${esc(s.rating)}</p>
       <ol class="pips vr-sumpips" aria-label="${tiers.map((t) => TIERS[t].name).join(', ')}">${tiers.map((t) => `<li class="pip tier-${t}"></li>`).join('')}</ol>
       ${fooled.length ? `<p class="v-hint">${fooled.map((a) => `${name(a)}’s bluff worked`).join('. ')}.</p>` : ''}
       <div class="v-actions v-stack">
