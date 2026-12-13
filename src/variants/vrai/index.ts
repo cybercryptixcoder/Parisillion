@@ -118,6 +118,7 @@ async function start() {
   linked = await ensureCouple(f, {
     heading: 'Le Vrai',
     body: 'The AI writes fakes of your answers. Can your person spot the real one?',
+    example: 'Kyoto, Lisbon, Oslo or Rome: only one is really your person’s answer.',
   });
   holder = linked.who;
   await lobby();

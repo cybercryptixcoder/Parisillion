@@ -207,8 +207,8 @@ function view(ctx: Ctx, r: Round | null, h: History | null) {
       ruled: [!!r.verdicts[0], !!r.verdicts[1]],
       autoCalls: r.autoCalls ?? [false, false],
       pairs,
-      aiResting: !!r.judged && r.judged.some((j, k) => j.tier === null && !!r.moves[other(Math.floor(k / DUO_Q) as Who)]!.guesses[k % DUO_Q]),
-      canUseAi: phase === 'rule' && !!r.judgedAt && Date.now() - r.judgedAt > DUO_WAIT_FOR_CALLS * 1000,
+      aiResting: resting(r),
+      canUseAi: phase === 'rule' && !resting(r) && !!r.judgedAt && Date.now() - r.judgedAt > DUO_WAIT_FOR_CALLS * 1000,
       waitSeconds: DUO_WAIT_FOR_CALLS,
       judgedAt: r.judgedAt ?? null,
       max: DUO_MAX,
@@ -305,6 +305,9 @@ async function callsAction(request: Request, env: any, body: any) {
   return reply(ctx, round);
 }
 
+/** True when the AI couldn't judge at least one real guess. */
+const resting = (r: Round) => !!r.judged && r.judged.some((j, k) => j.tier === null && !!r.moves[other(Math.floor(k / DUO_Q) as Who)]!.guesses[k % DUO_Q]);
+
 /** After the wait, either player may finish the partner's calls with the AI's. */
 async function useAiAction(request: Request, env: any, body: any) {
   const ctx = await loadCouple(env, request, body);
@@ -312,6 +315,7 @@ async function useAiAction(request: Request, env: any, body: any) {
     const r = needRound(cur, body?.round);
     if (phaseOf(r) !== 'rule') throw new Fail(409, 'Nothing to fill in.', { stale: true });
     if (!r.judgedAt || Date.now() - r.judgedAt < DUO_WAIT_FOR_CALLS * 1000) throw new Fail(409, 'Give your person a little longer.');
+    if (resting(r)) throw new Fail(409, 'The AI couldn’t make every call tonight, so these are yours.');
     const verdicts: Round['verdicts'] = [...r.verdicts];
     const autoCalls: [boolean, boolean] = [...(r.autoCalls ?? [false, false])];
     for (const a of [0, 1] as Who[]) {

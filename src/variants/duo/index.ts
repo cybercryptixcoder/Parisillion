@@ -123,6 +123,7 @@ async function start() {
   linked = await ensureCouple(f, {
     heading: 'Duo',
     body: 'The classic game, faster. Answer about yourself and guess your person at the same time, then reveal together. You decide what counts as close.',
+    example: '“Your comfort meal?” You said pad thai, they guessed noodles. Close enough? You decide.',
   });
   holder = linked.who;
   await lobby();
