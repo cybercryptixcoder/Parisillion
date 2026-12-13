@@ -43,6 +43,13 @@ export const VARIANTS: VariantInfo[] = [
     tag: 'New',
     load: () => import('./duo'),
   },
+  {
+    id: 'vrai',
+    name: 'Le Vrai',
+    blurb: 'The AI writes fakes of your answers. Can your person spot the real one?',
+    tag: 'New',
+    load: () => import('./vrai'),
+  },
 ];
 
 const STORE = 'parisillion:variant';
