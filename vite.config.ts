@@ -27,7 +27,7 @@ function pagesFunctions(): Plugin {
         DB: process.env.DEV_NO_DB ? undefined : DB,
       };
       server.middlewares.use(async (req, res, next) => {
-        const m = req.url?.match(/^\/api\/(couple|state|round|answers|guess|forget)$/);
+        const m = req.url?.match(/^\/api\/(couple|state|round|answers|guess|forget|map|bump)$/);
         if (!m || req.method !== 'POST') return next();
         const chunks: Buffer[] = [];
         for await (const c of req) chunks.push(c as Buffer);

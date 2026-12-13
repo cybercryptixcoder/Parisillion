@@ -7,6 +7,7 @@
 // holds them in clear. Couples untouched for 180 days are deleted.
 
 import { b64uDecode, b64uEncode, ROUND_SIZE } from '../src/shared/game';
+import { emptyMap, type CoupleMap, type MapPart } from '../src/shared/couple';
 
 export const KEY_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
 export const KEY_LENGTH = 8;
@@ -75,6 +76,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS answers (round TEXT NOT NULL, who INTEGER NOT NULL, data TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (round, who))`,
   `CREATE TABLE IF NOT EXISTS guesses (round TEXT NOT NULL, who INTEGER NOT NULL, i INTEGER NOT NULL, data TEXT NOT NULL, tier TEXT NOT NULL, points INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (round, who, i))`,
   `CREATE INDEX IF NOT EXISTS rounds_by_couple ON rounds (couple, n)`,
+  // The couple map: one sealed row per part ('0', '1', 'us'). See src/shared/couple.ts.
+  `CREATE TABLE IF NOT EXISTS maps (couple TEXT NOT NULL, part TEXT NOT NULL, data TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (couple, part))`,
 ];
 
 let ready: Promise<unknown> | null = null;
@@ -127,6 +130,7 @@ export async function forget(db: D1Database, key: string) {
   await db.prepare(`DELETE FROM guesses WHERE round IN (${rounds})`).bind(key).run();
   await db.prepare(`DELETE FROM answers WHERE round IN (${rounds})`).bind(key).run();
   await db.prepare('DELETE FROM rounds WHERE couple = ?1').bind(key).run();
+  await db.prepare('DELETE FROM maps WHERE couple = ?1').bind(key).run();
   await db.prepare('DELETE FROM couples WHERE key = ?1').bind(key).run();
 }
 
@@ -202,4 +206,55 @@ export const aadGuess = (roundId: string, who: number, i: number) => `guess:${ro
 
 export function isComplete(answered: number, guesses: GuessRow[]): boolean {
   return answered === 2 && guesses.length === ROUND_SIZE * 2;
+}
+
+/** Older rounds stored a plain array of answers; newer ones add the answerer's "because"s. */
+export interface Answers {
+  a: string[];
+  w: string[];
+}
+export function readAnswers(v: unknown): Answers {
+  if (Array.isArray(v)) return { a: v.map(String), w: v.map(() => '') };
+  const o = (v ?? {}) as Partial<Answers>;
+  const a = Array.isArray(o.a) ? o.a.map(String) : [];
+  const w = Array.isArray(o.w) ? o.w.map((x) => String(x ?? '')) : [];
+  return { a, w: a.map((_, i) => w[i] ?? '') };
+}
+
+export async function updateGuess(db: D1Database, roundId: string, who: number, i: number, data: string, tier: string, points: number) {
+  await db.prepare('UPDATE guesses SET data = ?4, tier = ?5, points = ?6 WHERE round = ?1 AND who = ?2 AND i = ?3').bind(roundId, who, i, data, tier, points).run();
+}
+
+// ---------- the couple map ----------
+
+export type MapKey = '0' | '1' | 'us';
+export const aadMap = (key: string, part: MapKey) => `map:${key}:${part}`;
+
+export async function getMap(db: D1Database, secret: string, key: string): Promise<CoupleMap> {
+  await ensureSchema(db);
+  const res = await db.prepare('SELECT part, data FROM maps WHERE couple = ?1').bind(key).all();
+  const map = emptyMap();
+  for (const r of (res.results ?? []) as { part: MapKey; data: string }[]) {
+    try {
+      const part = await open<MapPart>(secret, r.data, aadMap(key, r.part));
+      if (r.part === 'us') map.us = part;
+      else map[r.part === '1' ? 1 : 0] = part;
+    } catch {
+      /* unreadable after a key change: treat as empty */
+    }
+  }
+  return map;
+}
+
+export async function saveMapPart(db: D1Database, secret: string, key: string, part: MapKey, value: MapPart) {
+  await ensureSchema(db);
+  if (!Object.keys(value).length) {
+    await db.prepare('DELETE FROM maps WHERE couple = ?1 AND part = ?2').bind(key, part).run();
+    return;
+  }
+  const data = await seal(secret, value, aadMap(key, part));
+  await db
+    .prepare('INSERT INTO maps (couple, part, data, at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(couple, part) DO UPDATE SET data = ?3, at = ?4')
+    .bind(key, part, data, Date.now())
+    .run();
 }
