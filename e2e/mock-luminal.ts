@@ -44,7 +44,7 @@ export function reply(body: { messages: Msg[] }) {
   const system = body.messages.find((m) => m.role === 'system')?.content ?? '';
   const user = body.messages.find((m) => m.role === 'user')?.content ?? '';
   let out: unknown;
-  if (system.startsWith('You are the judge in Parisillion')) out = judge(user);
+  if (system.startsWith('You are the judge in Parisillion') || system.startsWith('You judge Parisillion')) out = /judge-down/.test(user) ? {} : judge(user);
   for (const m of variantMocks) out ??= m(system, user);
   out ??= {};
   return {
