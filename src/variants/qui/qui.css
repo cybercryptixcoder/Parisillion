@@ -1,0 +1,73 @@
+/* Qui de nous?: ten cards, two big names, reveal and answer back. */
+
+.qd-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: var(--s3); }
+.qd-dots { display: flex; gap: 5px; list-style: none; margin: 0; padding: 0; }
+.qd-dots li { width: 7px; height: 7px; border-radius: 50%; background: var(--paper-line); }
+.qd-dots li.done { background: var(--paper-dim); }
+.qd-dots li.now { background: var(--lamp); transform: scale(1.25); }
+.qd-dots li.yes { background: var(--t-same, var(--lamp)); }
+.qd-dots li.no { background: var(--t-far, var(--paper-faint)); }
+
+.qd-scores { display: flex; gap: var(--s4); margin: 0 0 var(--s4); color: var(--paper-dim); }
+.qd-scores b { font-family: var(--cond); color: var(--lamp-hi); }
+.qd-check { display: flex; align-items: center; gap: 10px; margin-top: 18px; color: var(--paper-dim); cursor: pointer; }
+.qd-check input { width: 20px; height: 20px; accent-color: var(--lamp); }
+.qd-how { margin-top: 14px; border-top: 1px solid var(--paper-line); padding-top: 12px; }
+.qd-how summary { cursor: pointer; font-weight: 650; color: var(--paper); min-height: 32px; display: flex; align-items: center; }
+.qd-how ul { margin: 8px 0 0; padding-left: 1.1em; display: grid; gap: 6px; color: var(--paper-dim); line-height: 1.45; }
+
+.qd-lead { margin: 0; color: var(--paper-dim); font-size: 0.95rem; }
+.qd-prompt { margin: 2px 0 var(--s4); font-family: var(--serif); font-weight: 400; font-size: clamp(1.7rem, 6.6vw, 2.3rem); line-height: 1.1; color: var(--paper); text-wrap: balance; }
+.qd-prompt-small { font-size: clamp(1.3rem, 5vw, 1.6rem); margin-bottom: var(--s3); }
+
+.qd-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.qd-name {
+  min-height: 84px; padding: 12px;
+  border: 0; border-radius: var(--r-3, 14px);
+  background: rgb(247 248 244 / 0.09);
+  box-shadow: inset 0 0 0 1px var(--paper-line);
+  color: var(--paper); font: inherit; font-family: var(--serif); font-size: 1.5rem; line-height: 1.1;
+  cursor: pointer; overflow-wrap: anywhere;
+  transition: background 0.18s, box-shadow 0.2s, transform 0.15s;
+}
+.qd-name span { display: block; margin-top: 4px; font-family: var(--sans, inherit); font-size: 0.8rem; color: var(--paper-dim); }
+@media (hover: hover) { .qd-name:not([disabled]):hover { background: rgb(247 248 244 / 0.15); } }
+.qd-name:active { transform: scale(0.97); }
+.qd-name:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+.qd-name.on { background: linear-gradient(180deg, var(--lamp-hi), var(--lamp)); color: var(--ink, #10142c); box-shadow: 0 0 26px -6px rgb(var(--lamp-glow) / 0.9); }
+.qd-name.on span { color: inherit; opacity: 0.7; }
+.qd-split { justify-content: space-between; }
+
+/* ---------- reveal ---------- */
+
+.qd-both { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.qd-said-by { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: var(--r-3, 14px); background: rgb(247 248 244 / 0.06); animation: sys-pop 0.4s both; }
+.qd-said-by + .qd-said-by { animation-delay: 0.08s; }
+.qd-by { font-size: 0.78rem; color: var(--paper-faint); }
+.qd-who { font-family: var(--serif); font-size: 1.5rem; color: var(--paper); overflow-wrap: anywhere; }
+.qd-who.same { color: var(--lamp-hi); }
+.qd-verdict { margin: var(--s3) 0 0; font-size: 1.05rem; color: var(--paper); }
+.qd-heart { color: var(--t-same, var(--lamp)); font-size: 1.25rem; display: inline-block; animation: sys-pop 0.5s 0.15s both; }
+.qd-pts { font-family: var(--cond); color: var(--paper-dim); margin-left: 4px; }
+.qd-react { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: var(--s3); }
+.qd-react .qd-by { margin-right: 4px; }
+.qd-chip { min-height: 36px; padding: 4px 14px; border: 0; border-radius: 999px; background: rgb(247 248 244 / 0.1); box-shadow: inset 0 0 0 1px var(--paper-line); color: var(--paper); font: inherit; font-size: 0.9rem; cursor: pointer; }
+.qd-chip.on { background: var(--paper); color: var(--ink, #10142c); }
+.qd-reacts { margin: var(--s3) 0 0; display: flex; gap: 12px; flex-wrap: wrap; color: var(--paper-dim); font-size: 0.9rem; }
+.qd-reveal { touch-action: pan-y; }
+
+/* ---------- summary ---------- */
+
+.qd-metres { margin: 0; font-family: var(--serif); font-size: clamp(3rem, 14vw, 4.4rem); line-height: 1; color: var(--paper); }
+.qd-sumpips { margin: 0 0 var(--s2); }
+.qd-summary .qd-by { display: block; margin-top: var(--s4); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--paper-faint); }
+.qd-likely { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s2); margin: var(--s2) 0 var(--s4); }
+.qd-likely div { display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; padding: var(--s3) var(--s2); border-radius: var(--r-md); background: rgb(246 243 234 / 0.06); box-shadow: inset 0 0 0 1px var(--paper-line); }
+.qd-likely dt { font-size: 0.78rem; color: var(--paper-faint); overflow-wrap: anywhere; text-align: center; }
+.qd-likely dd { margin: 0; font-family: var(--serif); font-size: 1.7rem; line-height: 1; color: var(--paper); }
+
+@media (prefers-reduced-motion: reduce) { .qd-said-by, .qd-heart { animation: none; } }
+@media (max-width: 899px) and (max-height: 760px) {
+  .qd-prompt { font-size: 1.5rem; margin-bottom: var(--s3); }
+  .qd-name { min-height: 68px; font-size: 1.3rem; }
+}

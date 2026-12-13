@@ -2,6 +2,8 @@
 // It can show the target zone (bullseye and rings), and a needle that the player
 // drags with a finger or mouse, or moves with the arrow keys.
 
+import { FQ_RINGS } from '../../shared/frequence';
+
 const W = 340;
 const H = 196;
 const CX = W / 2;
@@ -36,11 +38,11 @@ function ticks(): string {
 
 export function zoneMarkup(target: number): string {
   return `<g class="fq-zone">
-    <path class="fq-ring r10" d="${band(target - 40, target + 40)}"/>
-    <path class="fq-ring r30" d="${band(target - 25, target + 25)}"/>
-    <path class="fq-ring r60" d="${band(target - 17, target + 17)}"/>
-    <path class="fq-ring r85" d="${band(target - 10, target + 10)}"/>
-    <path class="fq-ring r100" d="${band(target - 4, target + 4)}"/>
+    <path class="fq-ring r10" d="${band(target - FQ_RINGS[4], target + FQ_RINGS[4])}"/>
+    <path class="fq-ring r30" d="${band(target - FQ_RINGS[3], target + FQ_RINGS[3])}"/>
+    <path class="fq-ring r60" d="${band(target - FQ_RINGS[2], target + FQ_RINGS[2])}"/>
+    <path class="fq-ring r85" d="${band(target - FQ_RINGS[1], target + FQ_RINGS[1])}"/>
+    <path class="fq-ring r100" d="${band(target - FQ_RINGS[0], target + FQ_RINGS[0])}"/>
   </g>`;
 }
 

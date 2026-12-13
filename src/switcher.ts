@@ -13,11 +13,18 @@ export function mountSwitcher(currentId: string) {
   if (VARIANTS.length < 2 || document.querySelector('.vsw')) return;
   const current = VARIANTS.find((v) => v.id === currentId) ?? VARIANTS[0];
 
+  const SEEN = 'parisillion:switcher-seen';
+  let seen = true;
+  try {
+    seen = localStorage.getItem(SEEN) === '1';
+  } catch {
+    /* private mode: show the plain pill */
+  }
   const root = document.createElement('div');
-  root.className = 'vsw';
+  root.className = seen ? 'vsw' : 'vsw vsw-new';
   root.innerHTML = `
     <button type="button" class="vsw-pill" aria-haspopup="dialog" aria-label="Switch version. Now playing ${esc(current.name)}">
-      ${ICON}<span class="vsw-pill-name">${esc(current.name)}</span>
+      ${ICON}<span class="vsw-pill-name">${esc(current.name)}</span>${seen ? '' : `<span class="vsw-pill-hint" aria-hidden="true">${VARIANTS.length} ways to play</span>`}
     </button>
     <dialog class="vsw-sheet" aria-labelledby="vsw-title">
       <form method="dialog" class="vsw-inner">
@@ -47,6 +54,16 @@ export function mountSwitcher(currentId: string) {
   const pill = root.querySelector<HTMLButtonElement>('.vsw-pill')!;
   const sheet = root.querySelector<HTMLDialogElement>('.vsw-sheet')!;
   pill.addEventListener('click', () => {
+    if (!seen) {
+      seen = true;
+      root.classList.remove('vsw-new');
+      root.querySelector('.vsw-pill-hint')?.remove();
+      try {
+        localStorage.setItem(SEEN, '1');
+      } catch {
+        /* fine */
+      }
+    }
     if (typeof sheet.showModal === 'function') sheet.showModal();
     else sheet.setAttribute('open', '');
     root.querySelector<HTMLButtonElement>('.vsw-item[aria-current]')?.focus();

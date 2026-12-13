@@ -118,6 +118,7 @@ async function start() {
   linked = await ensureCouple(f, {
     heading: 'Le Vrai',
     body: 'The AI writes fakes of your answers. Can your person spot the real one?',
+    example: 'Kyoto, Lisbon, Oslo or Rome: only one is really your person’s answer.',
   });
   holder = linked.who;
   await lobby();
@@ -438,7 +439,7 @@ function reveal(k: number) {
             s.picks.includes(i) ? `<span class="vr-tag pick">${name(g)}’s ${i === first ? 'pick' : 'second pick'}</span>` : '',
             s.alsoTrue.includes(i) ? '<span class="vr-tag real">True too</span>' : '',
           ].join('');
-          const btn = canSay && i !== s.real && !s.alsoTrue.includes(i) && s.picks.includes(i) ? `<button class="vr-true" type="button" data-i="${i}">That one’s true too</button>` : '';
+          const btn = canSay && i !== s.real && i !== s.bluff && !s.alsoTrue.includes(i) && s.picks.includes(i) ? `<button class="vr-true" type="button" data-i="${i}">That one’s true too</button>` : '';
           return `<li class="${i === s.real ? 'is-real' : ''}"><span class="vr-otext">${esc(t)}</span>${tags}${btn}</li>`;
         })
         .join('')}</ul>

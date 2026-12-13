@@ -9,7 +9,7 @@
   font-family: 'Sofia Sans Variable', 'Sofia Sans', system-ui, sans-serif;
 }
 .vsw-pill {
-  position: fixed;
+  position: absolute; /* scrolls away with the page header instead of floating over content */
   z-index: 60;
   top: max(12px, env(safe-area-inset-top));
   right: max(12px, env(safe-area-inset-right));
@@ -38,6 +38,18 @@
   outline-offset: 2px;
 }
 .vsw-pill-name { max-width: 9.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Until the sheet has been opened once, the pill says what it is. */
+.vsw-pill-hint { display: none; white-space: nowrap; }
+.vsw-new .vsw-pill-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.vsw-new .vsw-pill-hint { display: inline; }
+.vsw-new .vsw-pill { border-color: rgba(243, 178, 68, 0.55); box-shadow: 0 0 0 0 rgba(243, 178, 68, 0.5), 0 6px 20px rgba(8, 10, 30, 0.25); animation: vsw-call 2.4s 1.2s ease-out 2; }
+@keyframes vsw-call { 0% { box-shadow: 0 0 0 0 rgba(243, 178, 68, 0.5), 0 6px 20px rgba(8, 10, 30, 0.25); } 70%, 100% { box-shadow: 0 0 0 10px rgba(243, 178, 68, 0), 0 6px 20px rgba(8, 10, 30, 0.25); } }
+/* Phones: an icon-only button, so it never crowds the header. */
+@media (max-width: 599px) {
+  .vsw-pill { width: 36px; height: 36px; padding: 0; justify-content: center; }
+  .vsw-pill-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .vsw-new .vsw-pill { width: auto; padding: 0 12px 0 10px; }
+}
 
 .vsw-sheet {
   margin: auto auto 0;
@@ -64,7 +76,7 @@
 }
 @keyframes vsw-rise { from { transform: translateY(40px); opacity: 0; } }
 @keyframes vsw-drop { from { transform: translateY(-8px) scale(0.98); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .vsw-sheet[open] { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .vsw-sheet[open], .vsw-new .vsw-pill { animation: none; } }
 
 .vsw-inner { padding: 20px 18px calc(18px + env(safe-area-inset-bottom)); }
 .vsw-head { display: flex; align-items: center; justify-content: space-between; }

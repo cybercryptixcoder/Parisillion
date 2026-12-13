@@ -110,6 +110,7 @@ async function start() {
   linked = await ensureCouple(f, {
     heading: 'Même Mot',
     body: 'Say the same word at the same time. Rare matches score more, and a miss turns your two words into the next prompt.',
+    example: '“A breakfast.” You both type chai. Match on the first try.',
   });
   await lobby();
 }
@@ -337,8 +338,8 @@ function flip(p: number, t: number, ruleOnly = false) {
       <div class="mm-pair">
         <div class="mm-word"><span class="mm-who">${nm(me())}</span><b class="mm-face">${esc(mine)}</b></div>
         <div class="mm-word"><span class="mm-who">${nm(other(me()))}</span><b class="mm-face">${esc(theirs)}</b></div>
+        <p class="mm-count" aria-hidden="true"></p>
       </div>
-      <p class="mm-count" aria-hidden="true"></p>
       <div class="mm-outcome">${outcome}</div>
       ${tr.verdict === 'near' ? '' : `<div class="v-actions mm-next"><button class="v-btn v-primary" data-k="next">${nextLabel(r, p, t)}</button></div>`}
     </section>`);

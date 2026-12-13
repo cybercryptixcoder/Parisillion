@@ -108,7 +108,8 @@ export function poll(fn: () => unknown, ms = 3000): () => void {
  * Resolves with this device's couple. Uses the linked couple if there is one
  * (or opens the one in a #c= link); otherwise shows a small link-or-join panel.
  */
-export function ensureCouple(f: Frame, intro: { heading: string; body: string }): Promise<Linked> {
+/** intro.example is one short line that shows a round in action (“Who’s more likely to cry at a film?”). */
+export function ensureCouple(f: Frame, intro: { heading: string; body: string; example?: string }): Promise<Linked> {
   return new Promise((resolve) => {
     const params = new URLSearchParams(location.hash.slice(1));
     const key = params.get('c');
@@ -123,6 +124,7 @@ export function ensureCouple(f: Frame, intro: { heading: string; body: string })
         <section class="v-card v-intro">
           <h1 class="v-h1">${esc(intro.heading)}</h1>
           <p class="v-lede">${esc(intro.body)}</p>
+          ${intro.example ? `<p class="v-example"><span class="v-example-k">For example</span>${esc(intro.example)}</p>` : ''}
           <form class="v-form" data-k="create" novalidate>
             <label class="v-label" for="v-a">Your name</label>
             <input class="v-input" id="v-a" maxlength="${LIMITS.name}" autocomplete="given-name" required>
@@ -157,10 +159,11 @@ export function ensureCouple(f: Frame, intro: { heading: string; body: string })
       f.render(`
         <section class="v-card">
           <h2 class="v-h2">You’re linked</h2>
-          <p class="v-body">Your couple key works in every version of Parisillion. Send ${esc(l.names[1])} the link so you play on your own phones.</p>
+          <p class="v-body">Send ${esc(l.names[1])} the link to play on your own phones, or pass this one back and forth. Your couple key works in every version of Parisillion.</p>
           <p class="v-key" aria-label="Couple key ${l.key.split('').join(' ')}">${formatKey(l.key)}</p>
           <div class="v-actions v-stack">
             <button class="v-btn v-primary" type="button" data-k="send">Send ${esc(l.names[1])} the link</button>
+            <button class="v-btn v-secondary" type="button" data-k="one">We’re sharing this phone</button>
             <button class="v-btn v-quiet" type="button" data-k="go">Continue</button>
           </div>
           <p class="v-hint" role="status"></p>
@@ -178,6 +181,11 @@ export function ensureCouple(f: Frame, intro: { heading: string; body: string })
         }
       });
       f.main.querySelector('[data-k="go"]')!.addEventListener('click', () => resolve(l));
+      f.main.querySelector('[data-k="one"]')!.addEventListener('click', () => {
+        const shared = { ...l, shared: true };
+        device.update(l.key, { shared: true });
+        resolve(shared);
+      });
     }
 
     function askKey(error = '') {

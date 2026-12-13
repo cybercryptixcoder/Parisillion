@@ -377,7 +377,7 @@ async function alsoTrueAction(request: Request, env: any, body: any) {
     if (phaseOf(r) !== 'reveal') throw new Fail(409, 'That comes at the reveal.', { stale: true });
     if (!Number.isInteger(q) || q < 0 || q >= VR_Q) throw new Fail(400, 'Which question?');
     const opt = r.options[a]![q];
-    if (opt.skipped || !Number.isInteger(index) || index < 0 || index >= opt.opts.length || index === opt.real) throw new Fail(400, 'Pick one of the fakes.');
+    if (opt.skipped || !Number.isInteger(index) || index < 0 || index >= opt.opts.length || index === opt.real || index === opt.bluff) throw new Fail(400, 'Pick one of the AI’s fakes.');
     if (r.alsoTrue[a][q].includes(index)) return r;
     const alsoTrue: Round['alsoTrue'] = [r.alsoTrue[0].map((x) => x.slice()), r.alsoTrue[1].map((x) => x.slice())];
     alsoTrue[a][q].push(index);
