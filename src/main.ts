@@ -682,7 +682,7 @@ function recap(r: RoundView, both: boolean): string {
   <ol class="recap">${r.questions
     .map(
       (q, i) => `<li class="recap-item panel">
-        <p class="recap-q"><span class="arr">${arr(i + 1)}</span> ${esc(q.ask)}</p>
+        <p class="recap-q"><span class="arr">${arr(i + 1)}</span> ${esc(q.theirs ?? q.ask)}</p>
         ${row(`${esc(them())} said`, mineG[i]?.answer ?? '', mineG[i]?.why ?? '', 'You', mineG[i])}
         ${both ? row('You said', myAnswers[i] ?? '', myWhys[i] ?? '', them(), theirG[i], i) : ''}
       </li>`,
