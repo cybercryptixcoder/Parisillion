@@ -13,7 +13,7 @@ const out = opt('--out', '');
 
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 const judge = await vite.ssrLoadModule('/server/judge.ts');
-const { cases, couple } = JSON.parse(readFileSync(new URL('./judge-cases.json', import.meta.url), 'utf8'));
+const { cases, couple } = JSON.parse(readFileSync(opt('--cases', '') || new URL('./judge-cases.json', import.meta.url), 'utf8'));
 const env = { LUMINAL_API_KEY: process.env.LUMINAL_API_KEY, LUMINAL_BASE_URL: process.env.LUMINAL_BASE_URL, LUMINAL_MODEL: process.env.LUMINAL_MODEL };
 if (!env.LUMINAL_API_KEY) throw new Error('LUMINAL_API_KEY missing');
 

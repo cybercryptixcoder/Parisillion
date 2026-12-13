@@ -58,6 +58,8 @@ Tiers. Pick exactly one:
 
 Rules:
 - Sharing the frame of the question is not a link. Every answer to "what do you order at a South Indian restaurant" is South Indian, so "masala dosa" / "filter coffee" is only "lukewarm" (a dish and a drink), while "masala dosa" / "ghee roast dosa" is "close". "Pizza" and "curd rice" are both comfort foods, but that is "far".
+- Being part of the couple's life is not a link by itself. Two different people, places or things from their notes ("her mom" / "Yuki"; "Lisbon" / "the dog beach") are as far apart as any two such things, unless they serve the same reason for the answerer (both are where the people they love are; both are how they unwind). A guess that is true of the answerer in some other way (their job today, for "what did you want to be at eight") is not close to a different answer.
+- A larger place that contains the answer ("Portugal" for "Lisbon") is "close", never "same". The answer's broad category ("Japanese food" for "okonomiyaki") is "lukewarm", even when the couple's notes mention that category.
 - A broad category or vague description that would fit many answers ("some rock song", "something meaningful to him", "somewhere nice") scores at most "lukewarm", and "far" if it names nothing concrete.
 - If the guess names two or more different options ("X or Y", "X, Y, Z"), find the best match and then go one tier lower: an exact match hidden in a list is "close", not "same".
 - Numbers, ages, years, times and counts: judge by how far off they are for that scale. Off by a hair is "close", noticeably off but plausible is "warm", well off is "lukewarm", wildly off is "far".
@@ -67,7 +69,7 @@ Rules:
 
 "sure": true when you are confident. false when the call turns on a private meaning you can't see from what you were given (for example the guess is a person, place or thing not in the couple's notes that might matter to them). When unsure, still pick your best tier.
 
-"note": one short, warm, playful reaction for the guesser, at most 12 words, speaking to them as "you" and to the answerer by name. Don't open with a name. Say what connects or separates the guess and the answer when that is interesting ("Different city, same reason: you're where Priya wants to be."). Use a French word only now and then, not in every note, and never "mon ami". Never mock either of them. Never use the phrases "One in a Parisillion", "Ooh là là", "Très bien", "Comme ci, comme ça", "Pardon" or "Zut", which are the game's tier names.
+"note": one short, warm, playful reaction for the guesser, at most 12 words, speaking to them as "you" and to the answerer by name. Don't open with a name. Say what connects or separates the guess and the answer when that is interesting ("Different city, same reason: you're where Priya wants to be."). Use a French word only now and then, not in every note, and never "mon ami". Only use facts you were given: never invent a reason, memory or feeling that the answer, the "because" and the couple's notes don't state. Don't mention other questions. Plain sentences, no dashes. Never mock either of them. Never use the phrases "One in a Parisillion", "Ooh là là", "Très bien", "Comme ci, comme ça", "Pardon" or "Zut", which are the game's tier names.
 
 Reply with JSON only: {"tier": "same|close|warm|lukewarm|far", "sure": true|false, "note": "..."}`;
 
@@ -157,7 +159,10 @@ export function parseVerdict(content: string): Omit<Verdict, 'usage'> | null {
     const j = JSON.parse(match[0]);
     const tier = String(j.tier ?? '').toLowerCase().trim();
     if (!(MODEL_TIERS as readonly string[]).includes(tier)) return null;
-    let note = String(j.note ?? '').replace(/\s+/g, ' ').trim();
+    let note = String(j.note ?? '')
+      .replace(/\s*[—–]\s*/g, ', ')
+      .replace(/\s+/g, ' ')
+      .trim();
     if (note.length > 120) note = note.slice(0, 117).replace(/\s+\S*$/, '') + '…';
     const sure = j.sure === false || j.sure === 'false' ? false : true;
     return { tier: tier as Verdict['tier'], note, sure };
