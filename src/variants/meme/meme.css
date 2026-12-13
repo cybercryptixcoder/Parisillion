@@ -82,7 +82,7 @@
 
 /* a rare first-try match: the biggest moment in the game */
 .is-rare .mm-word { box-shadow: inset 0 0 0 2px var(--t-same), 0 0 28px -6px var(--t-same); }
-.is-rare .mm-tier { font-size: 2.4rem; animation: sys-pop 0.6s 0.6s both; }
+.is-rare .mm-tier { font-size: clamp(1.8rem, 7.2vw, 2.4rem); line-height: 1.1; animation: sys-pop 0.6s 0.6s both; }
 
 .mm-three { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s2); }
 .v-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
