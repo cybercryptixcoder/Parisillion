@@ -554,7 +554,7 @@ function summary() {
     <section class="v-card mm-summary">
       <p class="v-kicker">Round ${r.n} · together</p>
       <p class="mm-metres"><span class="mm-count-up">0</span>&#8202;m</p>
-      <p class="v-body">Up to ${landmarkFor(s.metres)}. ${esc(s.rating)}</p>
+      <p class="v-body">${landmarkFor(s.metres)}. ${esc(s.rating)}</p>
       <ol class="pips mm-sumpips" aria-label="${tiers.map((t) => TIERS[t].name).join(', ')}">${tiers.map((t) => `<li class="pip tier-${t}"></li>`).join('')}</ol>
       <details class="mm-trailbox"${matchMedia('(min-width: 900px)').matches ? ' open' : ''}>
         <summary>Your six trails</summary>

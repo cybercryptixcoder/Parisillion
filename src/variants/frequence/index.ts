@@ -274,8 +274,8 @@ function clueScreen(i: number, error = '') {
       <form class="v-form fq-form" novalidate>
         <label class="v-label" for="fq-clue">Your clue for ${name(other(holder))}</label>
         <input class="v-input" id="fq-clue" maxlength="${FQ_CLUE_MAX}" autocomplete="off" enterkeyhint="${last ? 'send' : 'next'}" value="${esc(clueDraft[i] ?? '')}" placeholder="Something that sits right on the gold">
-        <p class="fq-hint">Something from your life together works best.</p>
-        <p class="fq-hint">Say whose point of view it is if it matters (“my karaoke video”).</p>
+        <p class="fq-hint">Name one real thing you both know: a place, a dish, a person, a night.</p>
+        <p class="fq-hint">Check which end it leans to, and say whose view it is if it matters (“my karaoke video”).</p>
         <p class="v-error" role="alert">${esc(error)}</p>
         <div class="v-actions fq-split">
           <button class="v-btn v-quiet" type="button" data-k="back">Other scale</button>
@@ -415,7 +415,7 @@ function summary() {
     <section class="v-card fq-summary">
       <p class="v-kicker">Round ${r.n} · together</p>
       <p class="fq-metres"><span class="fq-count">0</span>&#8202;m</p>
-      <p class="v-body">Up to ${landmarkFor(m)}. ${esc(rv.rating)}</p>
+      <p class="v-body">${landmarkFor(m)}. ${esc(rv.rating)}</p>
       <ol class="pips fq-pips" aria-label="${tiers.map((t) => TIERS[t].name).join(', ')}">${tiers.map((t) => `<li class="pip tier-${t}"></li>`).join('')}</ol>
       <div class="v-actions v-stack">
         <button class="v-btn v-primary" data-k="new">New round</button>
