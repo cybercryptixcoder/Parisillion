@@ -36,6 +36,13 @@ export const VARIANTS: VariantInfo[] = [
     tag: 'New',
     load: () => import('./meme'),
   },
+  {
+    id: 'duo',
+    name: 'Duo',
+    blurb: 'The classic game, faster: answer and guess at the same time, then reveal together. You decide what counts as close.',
+    tag: 'New',
+    load: () => import('./duo'),
+  },
 ];
 
 const STORE = 'parisillion:variant';
