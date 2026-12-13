@@ -459,7 +459,7 @@ function countUp(el: Element, to: number) {
   const t0 = performance.now();
   const dur = 2200;
   const tick = (t: number) => {
-    const p = Math.min(1, (t - t0) / dur);
+    const p = Math.max(0, Math.min(1, (t - t0) / dur));
     el.textContent = String(Math.round(to * (1 - Math.pow(1 - p, 3))));
     if (p < 1) requestAnimationFrame(tick);
   };

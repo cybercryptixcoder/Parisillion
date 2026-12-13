@@ -486,7 +486,7 @@ function countUp(el: Element, to: number) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return void (el.textContent = String(to));
   const t0 = performance.now();
   const tick = (t: number) => {
-    const k = Math.min(1, (t - t0) / 2200);
+    const k = Math.max(0, Math.min(1, (t - t0) / 2200));
     el.textContent = String(Math.round(to * (1 - Math.pow(1 - k, 3))));
     if (k < 1) requestAnimationFrame(tick);
   };
