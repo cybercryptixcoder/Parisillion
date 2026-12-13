@@ -554,14 +554,18 @@ function summary() {
       <p class="v-kicker">Round ${r.n} · together</p>
       <p class="mm-metres"><span class="mm-count-up">0</span>&#8202;m</p>
       <p class="v-body">Up to ${landmarkFor(s.metres)}. ${esc(s.rating)}</p>
-      <ol class="mm-trails">
+      <ol class="pips mm-sumpips" aria-label="${tiers.map((t) => TIERS[t].name).join(', ')}">${tiers.map((t) => `<li class="pip tier-${t}"></li>`).join('')}</ol>
+      <details class="mm-trailbox"${matchMedia('(min-width: 900px)').matches ? ' open' : ''}>
+        <summary>Your six trails</summary>
+        <ol class="mm-trails">
         ${r.items
           .map((it) => {
             const words = it.tries.map((x) => (x.mine && x.theirs ? (x.verdict === 'match' || (x.verdict === 'near' && x.myRuling && x.theirRuling) ? esc(it.result?.word ?? x.mine) : `${esc(x.mine)} / ${esc(x.theirs)}`) : '…'));
             return `<li><span class="mm-tp">${esc(it.prompt)}</span><span class="mm-tw">→ ${words.join(' → ')}</span><i class="pip tier-${it.result?.tier ?? 'zut'}" title="${it.result ? TIERS[it.result.tier].name : ''}"></i></li>`;
           })
           .join('')}
-      </ol>
+        </ol>
+      </details>
       <div class="v-actions v-stack">
         <button class="v-btn v-primary" data-k="new">New round</button>
         <button class="v-btn v-secondary" data-k="copy">Copy result</button>

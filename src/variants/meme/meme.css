@@ -94,3 +94,8 @@
   .mm-word, .mm-outcome, .mm-next { transition: none; }
   .is-rare .mm-tier { animation: none; }
 }
+
+.mm-sumpips { margin: 0 0 var(--s3); }
+.mm-trailbox { margin: 0 0 var(--s3); border-top: 1px solid var(--paper-line); padding-top: 10px; }
+.mm-trailbox summary { cursor: pointer; font-weight: 650; color: var(--paper); min-height: 32px; display: flex; align-items: center; }
+.mm-trailbox .mm-trails { margin-bottom: 0; }
