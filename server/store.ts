@@ -128,6 +128,8 @@ export async function forget(db: D1Database, key: string) {
   await db.prepare(`DELETE FROM answers WHERE round IN (${rounds})`).bind(key).run();
   await db.prepare('DELETE FROM rounds WHERE couple = ?1').bind(key).run();
   await db.prepare('DELETE FROM couples WHERE key = ?1').bind(key).run();
+  // Variants keep their own sealed state (server/variants/kit.ts); the table may not exist yet.
+  await db.prepare('DELETE FROM vstate WHERE couple = ?1').bind(key).run().catch(() => {});
 }
 
 async function cleanup(db: D1Database) {
