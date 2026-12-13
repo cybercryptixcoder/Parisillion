@@ -8,7 +8,7 @@ import { api, ApiError, type CoupleState, type GuessView, type RoundView } from 
 import { device, drafts, formatKey, type Linked } from './device';
 import { scene } from './scene';
 import { GUESS_SECONDS, heightFor, levelFor, LIMITS, MAX_POINTS, ROUND_SIZE, TIER_ORDER, TIERS, type TierKey } from './shared/game';
-import { SLOTS } from './shared/questions';
+import { SLOT_NAMES } from './shared/questions';
 import { filledCount } from './shared/couple';
 import { mapPrompt, mapScreen, readMapForm } from './couplemap';
 
@@ -53,7 +53,7 @@ function esc(s: string): string {
 }
 
 const arr = (n: number) => `${n}<sup>${n === 1 ? 'er' : 'e'}</sup>&#8202;Arr<sup>t</sup>`;
-const slotName = (slot: string) => SLOTS.find((s) => s.slot === slot)?.name ?? '';
+const slotName = (slot: string) => SLOT_NAMES[slot] ?? '';
 const sum = (gs: GuessView[]) => gs.reduce((a, g) => a + g.points, 0);
 
 function me(): string {

@@ -36,6 +36,27 @@ export const VARIANTS: VariantInfo[] = [
     tag: 'New',
     load: () => import('./meme'),
   },
+  {
+    id: 'duo',
+    name: 'Duo',
+    blurb: 'The classic game, faster: answer and guess at the same time, then reveal together. You decide what counts as close.',
+    tag: 'New',
+    load: () => import('./duo'),
+  },
+  {
+    id: 'vrai',
+    name: 'Le Vrai',
+    blurb: 'The AI writes fakes of your answers. Can your person spot the real one?',
+    tag: 'New',
+    load: () => import('./vrai'),
+  },
+  {
+    id: 'qui',
+    name: 'Qui de nous?',
+    blurb: 'Who’s more likely to…? Both tap at once. Agree to score.',
+    tag: 'New',
+    load: () => import('./qui'),
+  },
 ];
 
 const STORE = 'parisillion:variant';
