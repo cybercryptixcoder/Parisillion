@@ -65,12 +65,12 @@
 }
 .v-secondary { color: var(--paper); background-color: rgb(246 243 234 / 0.09); box-shadow: inset 0 0 0 1px rgb(246 243 234 / 0.26), inset 0 1px 0 rgb(255 255 255 / 0.08); }
 .v-quiet { min-height: 44px; padding: 0 6px; color: var(--paper-dim); font-weight: 620; }
-.v-quiet::after { content: ''; position: absolute; left: 6px; right: 6px; bottom: 9px; height: 1.5px; border-radius: 2px; background: currentColor; opacity: 0.6; transform: scaleX(0.35); transform-origin: left; transition: transform var(--d-3) var(--ease-out); }
+.v-quiet::after { content: ''; position: absolute; left: 6px; right: 6px; bottom: 9px; height: 1.5px; border-radius: 2px; background: currentColor; opacity: 0.3; transition: opacity var(--d-2) ease; }
 @media (hover: hover) {
   .v-primary:hover:not([disabled]) { transform: translateY(-1px); box-shadow: inset 0 1px 0 rgb(255 240 210 / 0.9), inset 0 -1px 0 rgb(120 60 0 / 0.35), 0 12px 34px -10px rgb(var(--lamp-glow) / 0.95), 0 0 0 1px rgb(120 70 10 / 0.35); }
   .v-secondary:hover:not([disabled]) { background-color: rgb(246 243 234 / 0.16); }
   .v-quiet:hover { color: var(--paper); }
-  .v-quiet:hover::after { transform: scaleX(1); }
+  .v-quiet:hover::after { opacity: 0.85; }
 }
 .v-key { margin: 6px 0 4px; font: 700 34px/1 var(--cond); letter-spacing: 0.14em; text-align: center; color: var(--lamp-hi); font-variant-numeric: tabular-nums; }
 .v-hint { min-height: 1.2em; margin: 8px 0 0; font-size: var(--fs-small); color: var(--paper-dim); overflow-wrap: anywhere; white-space: pre-line; }
@@ -82,3 +82,31 @@
 @media (max-width: 899px) {
   body[data-v] .stage { opacity: 1; top: 64px; bottom: auto; height: min(46dvh, 420px); right: 50%; transform: translateX(50%); }
 }
+
+/* ---------- UI stream, second pass: one rule for actions and toggles in every variant ---------- */
+
+/* A lone main button fills the row (thumb-sized on phones); "Later | Next" rows sit at the two ends. */
+.v-actions > .v-primary:only-child { flex: 1; }
+.v-actions:has(> .v-quiet):has(> .v-primary):not(.v-stack):not(.v-pair) { justify-content: space-between; }
+@media (min-width: 900px) { .v-actions > .v-primary:only-child { flex: 0 1 auto; min-width: 200px; } }
+
+/* "We're sharing one phone" and any other yes/no setting: a small switch, not a bare checkbox. */
+.v-card label:has(> input[type='checkbox']) { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; color: var(--paper-dim); }
+.v-card input[type='checkbox'] {
+  appearance: none; -webkit-appearance: none; flex: none; position: relative; margin: 0;
+  width: 40px; height: 24px; border-radius: 999px; cursor: pointer;
+  background: rgb(246 243 234 / 0.12); box-shadow: inset 0 0 0 1px var(--paper-line);
+  transition: background-color var(--d-2) ease, box-shadow var(--d-2) ease;
+}
+.v-card input[type='checkbox']::after {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--paper); box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+  transition: transform var(--d-3) var(--ease-spring);
+}
+.v-card input[type='checkbox']:checked { background: var(--lamp); box-shadow: inset 0 0 0 1px rgb(120 70 10 / 0.35); }
+.v-card input[type='checkbox']:checked::after { transform: translateX(16px); }
+.v-card input[type='checkbox']:focus-visible { outline: 2px solid var(--lamp); outline-offset: 3px; }
+.v-card label:has(> input[type='checkbox']:checked) { color: var(--paper); }
+
+/* Phones: the header's right side holds only the small version button now. */
+@media (max-width: 599px) { .v-top { padding-right: 64px; } }

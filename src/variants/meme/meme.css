@@ -61,9 +61,20 @@
 .mm-count.mm-big { font-size: 3rem; min-height: 3.4rem; }
 .mm-count:empty { min-height: 0; margin: 0; }
 
-.mm-outcome { opacity: 0; transform: translateY(6px); transition: opacity 0.35s 0.55s, transform 0.45s 0.55s cubic-bezier(0.22, 1.4, 0.36, 1); margin-top: var(--s3); }
-.mm-next { opacity: 0; transition: opacity 0.3s 0.8s; }
-.is-open .mm-outcome, .is-open .mm-next { opacity: 1; transform: none; }
+/* Hidden until both words turn. The hiding sits on the children: the panel's entrance
+   animation (.enter > *) fills opacity on .mm-outcome itself and would show the result early. */
+.mm-outcome { margin-top: var(--s3); }
+.mm-outcome > * { opacity: 0; transform: translateY(6px); transition: opacity 0.35s 0.55s, transform 0.45s 0.55s cubic-bezier(0.22, 1.4, 0.36, 1); }
+.mm-next > * { opacity: 0; transition: opacity 0.3s 0.8s; }
+.is-open .mm-outcome > *, .is-open .mm-next > * { opacity: 1; transform: none; }
+/* The countdown sits over the two face-down cards, so nothing moves when it ends. */
+.mm-pair { position: relative; }
+.mm-pair > .mm-count {
+  position: absolute; inset: 0; margin: 0; min-height: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 2.6rem; pointer-events: none; z-index: 2;
+  text-shadow: 0 0 18px rgb(243 178 68 / 0.55);
+}
 .mm-q { margin: 0 0 var(--s3); font-size: 1.1rem; font-weight: 650; color: var(--paper); }
 .mm-tier { margin: 0 0 6px; font-family: var(--serif); font-size: 1.8rem; color: var(--tier, var(--paper)); }
 .mm-tier span { font-family: var(--cond); font-size: 1rem; color: var(--paper-dim); margin-left: 6px; }
@@ -91,7 +102,7 @@
   .mm-trails { gap: 4px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mm-word, .mm-outcome, .mm-next { transition: none; }
+  .mm-word, .mm-outcome > *, .mm-next > * { transition: none; }
   .is-rare .mm-tier { animation: none; }
 }
 
