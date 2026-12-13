@@ -650,6 +650,46 @@
     "far",
     "lukewarm"
    ]
+  },
+  {
+   "id": "pronoun-1",
+   "q": "Who do you text first when something good happens?",
+   "kind": "A person",
+   "who": 1,
+   "a": "Shreyas",
+   "why": "",
+   "g": "me",
+   "expect": [
+    "same"
+   ],
+   "note": "The guesser is Shreyas, so 'me' is Shreyas. Live Duo round scored a 'me' guess as a name swap."
+  },
+  {
+   "id": "pronoun-2",
+   "q": "Where would you most like to wake up tomorrow?",
+   "kind": "A place",
+   "who": 1,
+   "a": "State College, next to Shreyas",
+   "why": "",
+   "g": "next to me",
+   "expect": [
+    "same",
+    "close"
+   ]
+  },
+  {
+   "id": "pronoun-3",
+   "q": "Who do you text first when something good happens?",
+   "kind": "A person",
+   "who": 1,
+   "a": "Divya",
+   "why": "",
+   "g": "me",
+   "expect": [
+    "far",
+    "lukewarm"
+   ],
+   "note": "Control: 'me' is Shreyas, a different person from Divya."
   }
  ]
 }

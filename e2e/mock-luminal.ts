@@ -8,7 +8,7 @@ const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(
 
 function judge(user: string) {
   const answer = JSON.parse(user.match(/'s answer: (".*")$/m)?.[1] ?? '""');
-  const guess = JSON.parse(user.match(/'s guess: (".*")$/m)?.[1] ?? '""');
+  const guess = JSON.parse(user.match(/'s guess(?: \([^)]*\))?: (".*")$/m)?.[1] ?? '""');
   const a = norm(answer);
   const g = norm(guess);
   const shared = a.split(' ').filter((w) => w.length > 2 && g.split(' ').includes(w)).length;
