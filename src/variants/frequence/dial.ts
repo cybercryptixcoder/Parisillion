@@ -79,6 +79,7 @@ export function dialMarkup(o: DialOptions): string {
       <circle cx="${CX}" cy="${CY}" r="5" class="fq-hub-dot"/>
     </svg>
     <div class="fq-ends"><span class="fq-end l">${o.left}</span><span class="fq-end r">${o.right}</span></div>
+    ${o.target != null && !o.interactive ? `<span class="sr-only">Your secret target: ${valueText(o.target, o.left, o.right)}, ${Math.round(o.target)} of 100.</span>` : ''}
   </div>`;
 }
 
