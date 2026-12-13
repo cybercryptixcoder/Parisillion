@@ -184,11 +184,12 @@ export function phrase(q: Question, partner: string): string {
  * One question per slot, in slot order. Skips questions this couple has played
  * (`used`, starting over when a slot runs dry) and, where it can, themes already in
  * this round. A repeated question is worse than two of a theme, so that gives first.
+ * `ok` narrows the bank for a game version (Le Vrai skips NOT_FOR_LE_VRAI).
  */
-export function pickRound(used: Set<string>, rand: () => number = Math.random): string[] {
+export function pickRound(used: Set<string>, rand: () => number = Math.random, ok: (q: Question) => boolean = () => true): string[] {
   const themes = new Set<string>();
   return SLOTS.map(({ slot }) => {
-    const all = QUESTIONS.filter((x) => x.slot === slot);
+    const all = QUESTIONS.filter((x) => x.slot === slot && ok(x));
     const fresh = all.filter((x) => !used.has(x.id));
     const pools = [fresh.filter((x) => !themes.has(x.theme)), fresh, all.filter((x) => !themes.has(x.theme)), all];
     const pool = pools.find((p) => p.length)!;
@@ -197,3 +198,24 @@ export function pickRound(used: Set<string>, rand: () => number = Math.random): 
     return q.id;
   });
 }
+
+/**
+ * Questions Le Vrai leaves out. In the fake-answer test (questions/VARIANTS.md) a stranger
+ * spotted the real answer among AI fakes as often as the partner did, or the answer is a
+ * number, which makes a poor "which one is real". Matched by text so ids can move.
+ */
+const NOT_FOR_LE_VRAI_TEXT = [
+  'In which city did you have the best meal of your life?',
+  'How long do you take to get ready to go out, in minutes?',
+  'Which ice cream flavor do you pick when it’s just for you?',
+  'Which song do you sing badly in the car?',
+  'Which chore would you pay anything never to do again?',
+  'What’s the first thing you do when you have home to yourself?',
+  'What’s the very first thing you do after waking up?',
+  'Which takeaway do you order when you can’t decide?',
+  'Which city have you visited the most times?',
+  'Which pizza topping do you always add?',
+  'What do you put on in the background while you clean?',
+  'Which country do you most want to visit next?',
+];
+export const NOT_FOR_LE_VRAI = new Set(QUESTIONS.filter((x) => NOT_FOR_LE_VRAI_TEXT.includes(x.q)).map((x) => x.id));
