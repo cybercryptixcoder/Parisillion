@@ -40,6 +40,24 @@ export const variantMocks: ((system: string, user: string) => unknown | undefine
   },
 ];
 
+// Le Vrai fake writer: distinct fakes, except "Pad thai" first gets a near-copy
+// (to prove the filter and the one refill); "nofakes" answers make the call fail.
+const FAKE_POOL = ['Oslo', 'Cairo', 'Lima', 'Quito', 'Hanoi', 'Perth', 'Dakar', 'Riga', 'Accra', 'Porto', 'Tunis', 'Sofia'];
+let fakeTurn = 0;
+variantMocks.push((system, user) => {
+  if (!system.startsWith('You write convincing fake answers')) return undefined;
+  if (/nofakes/i.test(user)) return {};
+  const answers = [...user.matchAll(/Answer: (".*")$/gm)].map((m) => JSON.parse(m[1]) as string);
+  const needs = [...user.matchAll(/Fakes needed: (\d+)/g)].map((m) => Number(m[1]));
+  const single = answers.length === 1;
+  return {
+    fakes: answers.map((a, k) => {
+      if (!single && a === 'Pad thai') return ['pad thai', 'Pad Thai noodles', 'Green curry'].slice(0, needs[k]);
+      return Array.from({ length: needs[k] }, () => FAKE_POOL[fakeTurn++ % FAKE_POOL.length]);
+    }),
+  };
+});
+
 export function reply(body: { messages: Msg[] }) {
   const system = body.messages.find((m) => m.role === 'system')?.content ?? '';
   const user = body.messages.find((m) => m.role === 'user')?.content ?? '';
