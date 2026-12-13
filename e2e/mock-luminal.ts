@@ -16,7 +16,14 @@ function judge(user: string) {
   return { tier, note: `Mock judge says ${tier}.` };
 }
 
-export const variantMocks: ((system: string, user: string) => unknown | undefined)[] = [];
+export const variantMocks: ((system: string, user: string) => unknown | undefined)[] = [
+  // Fréquence clue check: a clue that talks about a position is refused.
+  (system, user) => {
+    if (!system.startsWith('You check clues for a party game')) return undefined;
+    const clues = [...user.matchAll(/Clue: (".*")$/gm)].map((m) => JSON.parse(m[1]) as string);
+    return { results: clues.map((c) => !/\b(almost|pretty|slightly|very|halfway|most of the way|all the way)\b/i.test(c)) };
+  },
+];
 
 export function reply(body: { messages: Msg[] }) {
   const system = body.messages.find((m) => m.role === 'system')?.content ?? '';

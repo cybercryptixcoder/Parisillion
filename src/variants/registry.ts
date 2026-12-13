@@ -22,6 +22,13 @@ export const VARIANTS: VariantInfo[] = [
     blurb: 'Answer seven questions about yourselves, then guess each other’s answers.',
     load: () => import('../main'),
   },
+  {
+    id: 'frequence',
+    name: 'Fréquence',
+    blurb: 'Give a clue from your life together. Your person sets the dial.',
+    tag: 'New',
+    load: () => import('./frequence'),
+  },
 ];
 
 const STORE = 'parisillion:variant';
