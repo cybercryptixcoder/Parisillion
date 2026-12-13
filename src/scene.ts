@@ -61,6 +61,7 @@ function setSkyCss(p: number) {
 let still: Still | null = null;
 let cityOrder: StillLight[] = [];
 let towerLights: StillLight[] = [];
+let lastMarkTick = 0;
 const current = { sky: 0.5, height: 0, lights: 0.5, marker: false, partner: null as number | null, partnerName: '', camera: 'wide' as 'wide' | 'tower' };
 const shown = { me: 0, partner: 0 };
 let scrollBoost = 0;
@@ -80,8 +81,12 @@ function placeMarks() {
     me.hidden = pa.hidden = true;
     return;
   }
-  // The marker eases up the tower alongside its lights.
-  const ease = reduceMotion.matches ? 1 : 0.07;
+  // The marker eases up the tower alongside its lights. Time-based, so it climbs at the
+  // same speed on a 60 Hz phone, a 120 Hz phone and a slow laptop (about 0.8 s to arrive).
+  const now = performance.now();
+  const dt = Math.min(0.25, lastMarkTick ? (now - lastMarkTick) / 1000 : 1 / 60);
+  lastMarkTick = now;
+  const ease = reduceMotion.matches ? 1 : 1 - Math.exp(-dt / 0.24);
   shown.me += (current.height - shown.me) * ease;
   if (Math.abs(current.height - shown.me) < 0.5) shown.me = current.height;
   const p = still.toScreen(t.x, towerY(shown.me));

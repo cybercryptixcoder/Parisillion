@@ -153,8 +153,9 @@ function ghostOut(main: HTMLElement) {
   Object.assign(ghost.style, { position: 'fixed', left: `${section.getBoundingClientRect().left}px`, top: `${top}px`, width: `${section.offsetWidth}px`, margin: '0', zIndex: '4', pointerEvents: 'none' });
   main.parentElement!.appendChild(ghost);
   ghost.animate(
-    [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(12px) scale(0.985)' }],
-    { duration: 220, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'forwards' },
+    [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(10px) scale(0.985)' }],
+    // Leave quickly and accelerating, so it is mostly gone before the next panel rises (no muddy cross-fade).
+    { duration: 170, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' },
   ).onfinish = () => ghost.remove();
 }
 

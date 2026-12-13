@@ -157,6 +157,8 @@ p { margin: 0; }
 .alti-m { font-family: var(--serif); font-size: 18px; min-width: 3.4ch; text-align: right; font-variant-numeric: tabular-nums lining-nums; }
 body[data-screen='guess'] .alti { display: flex; }
 body[data-screen='home'] .top { visibility: hidden; height: 0; }
+/* Mid-round on phones the header is full (progress + height), and nobody switches games mid-round. */
+@media (max-width: 899px) { body[data-screen='answer'] .vsw-pill, body[data-screen='guess'] .vsw-pill { display: none; } }
 
 main { flex: 1; outline: none; display: flex; flex-direction: column; justify-content: flex-end; }
 .screen { width: 100%; max-width: var(--col); margin: 0 auto; }
@@ -198,9 +200,11 @@ h3 { font-size: 20px; }
 
 /* ---------- screen motion ---------- */
 
-.panel.enter { animation: panel-in 520ms var(--ease-out) both; }
+.panel.enter { animation: panel-in 520ms var(--ease-out) 90ms both; }
 @keyframes panel-in { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
 .ghost { will-change: opacity, transform; }
+/* A leaving copy keeps its finished look: replayed entrance animations would blank it out. */
+.ghost, .ghost * { animation: none !important; transition: none !important; }
 .actions.center { justify-content: center; margin-top: 0; }
 .panel > h2 + .form { margin-top: var(--s4); }
 .results-title { font-size: var(--fs-d2); margin: var(--s2) 0 var(--s4); }
@@ -336,10 +340,10 @@ h3 { font-size: 20px; }
 /* the reveal, one beat at a time */
 .flip.turned .back .said, .flip.turned .back .answer-text { animation: sys-rise var(--d-3) var(--ease-out) 380ms both; }
 .flip.turned .back .yours { animation: sys-rise var(--d-3) var(--ease-out) 520ms both; }
-.flip.turned .back .tier-name { animation: sys-land var(--d-3) var(--ease-out) 760ms both; }
-.flip.turned .back .tier-points { animation: sys-pop 560ms var(--ease-out) 900ms both; }
-.flip.turned .back .note, .flip.turned .back .ask-why { animation: sys-fade var(--d-3) ease 1100ms both; }
-.reveal-next { animation: sys-rise var(--d-3) var(--ease-out) 1150ms both; }
+.flip.turned .back .tier-name { animation: sys-land var(--d-3) var(--ease-out) 700ms both; }
+.flip.turned .back .tier-points { animation: sys-pop 560ms var(--ease-out) 820ms both; }
+.flip.turned .back .note, .flip.turned .back .ask-why { animation: sys-fade var(--d-3) ease 980ms both; }
+.reveal-next { animation: sys-rise var(--d-3) var(--ease-out) 1000ms both; }
 
 .selfscore { margin-top: var(--s4); }
 .tier-pick { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }

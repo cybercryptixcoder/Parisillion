@@ -49,7 +49,8 @@ export function mapScreen(s: CoupleState, opts: MapScreenOpts = {}): string {
   const map = s.map ?? { 0: {}, 1: {}, us: {} };
   return `
     <section class="screen map">
-      <p class="kicker">Optional, about a minute</p>
+      <div class="panel">
+      <p class="label">Optional, about a minute</p>
       <h2>About you two</h2>
       <p class="body">The judge doesn’t know you. A few facts let it see that “Bangalore” is close to “home” for you. ${esc(them)} sees what you write here, and you see theirs. Skip anything you like.</p>
       <form class="map-form" data-form="map" novalidate>
@@ -72,6 +73,7 @@ export function mapScreen(s: CoupleState, opts: MapScreenOpts = {}): string {
         </div>
         <p class="hint">Kept encrypted with your rounds, and deleted with “Forget us”.</p>
       </form>
+      </div>
     </section>`;
 }
 
@@ -98,7 +100,7 @@ export function mapPrompt(s: CoupleState): string {
   }
   return `
     <div class="map-prompt">
-      <p class="status">Help the judge know you. A minute of facts (home towns, the people you mention) makes close guesses count.</p>
-      <button class="btn secondary" type="button" data-act="map">Tell it about you two</button>
+      <p class="map-prompt-text"><b>Help the judge know you.</b> A minute of facts, like home towns and the people you mention, makes close guesses count.</p>
+      <button class="btn secondary small" type="button" data-act="map">Tell it about you two</button>
     </div>`;
 }
