@@ -29,6 +29,13 @@ export const VARIANTS: VariantInfo[] = [
     tag: 'New',
     load: () => import('./frequence'),
   },
+  {
+    id: 'meme',
+    name: 'Même Mot',
+    blurb: 'Say the same word at the same time. Rare matches score more.',
+    tag: 'New',
+    load: () => import('./meme'),
+  },
 ];
 
 const STORE = 'parisillion:variant';
