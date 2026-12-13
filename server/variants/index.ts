@@ -4,4 +4,5 @@ import './frequence';
 import './meme';
 import './duo';
 import './vrai';
+import './qui';
 export { routeVariant } from './router';
