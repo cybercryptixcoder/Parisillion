@@ -110,6 +110,7 @@ async function start() {
   linked = await ensureCouple(f, {
     heading: 'Même Mot',
     body: 'Say the same word at the same time. Rare matches score more, and a miss turns your two words into the next prompt.',
+    example: '“A breakfast.” You both type chai. Match on the first try.',
   });
   await lobby();
 }

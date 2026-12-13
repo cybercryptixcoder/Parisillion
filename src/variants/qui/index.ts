@@ -97,7 +97,11 @@ async function start() {
     view = sample(gallery);
     return galleryScreen(gallery);
   }
-  linked = await ensureCouple(f, { heading: 'Qui de nous?', body: 'Who’s more likely to…? Both tap at once. Agree to score.' });
+  linked = await ensureCouple(f, {
+    heading: 'Qui de nous?',
+    body: 'Ten cards. You both tap a name at the same time, and you score when you point at the same person.',
+    example: 'Who’s more likely to cry at a film?',
+  });
   holder = linked.who;
   await lobby();
 }

@@ -93,6 +93,7 @@ async function start() {
   linked = await ensureCouple(f, {
     heading: 'Fréquence',
     body: 'Give a clue from your life together. Your person sets the dial. The closer the needle, the higher you both climb.',
+    example: 'Normal to Weird: you say “our first flat”, and your person swings the needle to where they think the target is.',
   });
   holder = linked.who;
   await lobby();
