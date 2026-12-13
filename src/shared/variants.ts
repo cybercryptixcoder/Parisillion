@@ -1,15 +1,10 @@
 // Rules every new variant shares (ideation IDEATION.md §4): tiers, the tower
 // climb, the round rating line and the spoiler-free share card.
 
-export type VTier = 'one' | 'ooh' | 'bien' | 'comme' | 'pardon';
+import { TIERS, type TierKey } from './game';
 
-export const VTIERS: Record<VTier, { points: number; name: string; emoji: string }> = {
-  one: { points: 100, name: 'One in a Parisillion', emoji: '🎯' },
-  ooh: { points: 85, name: 'Ooh là là', emoji: '💛' },
-  bien: { points: 60, name: 'Très bien', emoji: '🟨' },
-  comme: { points: 30, name: 'Comme ci, comme ça', emoji: '🟧' },
-  pardon: { points: 0, name: 'Pardon?', emoji: '⬜' },
-};
+// Every variant uses the classic game's tiers, so the names and hearts hold.
+export { TIERS, type TierKey };
 
 export const TOWER_TOP = 330;
 
@@ -35,7 +30,28 @@ export function landmarkFor(m: number): string {
   return 'the lawn';
 }
 
-export function shareCard(variantName: string, date: Date, tiers: VTier[], metres: number): string {
+export function shareCard(variantName: string, date: Date, tiers: TierKey[], metres: number): string {
   const day = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-  return `Parisillion · ${variantName} · ${day}\n${tiers.map((t) => VTIERS[t].emoji).join('')}\n${metres} m up the tower`;
+  return `Parisillion · ${variantName} · ${day}\n${tiers.map((t) => TIERS[t].heart).join('')}\n${metres} m up the tower`;
+}
+
+/** The couple's local date in New York, which decides the daily set (YYYY-MM-DD). */
+export function nyDate(at = Date.now()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(at);
+}
+
+/** A small seeded random number generator (mulberry32) keyed by a string. */
+export function seeded(key: string): () => number {
+  let h = 1779033703 ^ key.length;
+  for (let i = 0; i < key.length; i++) {
+    h = Math.imul(h ^ key.charCodeAt(i), 3432918353);
+    h = (h << 13) | (h >>> 19);
+  }
+  let a = h >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }

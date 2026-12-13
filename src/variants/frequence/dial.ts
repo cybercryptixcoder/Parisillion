@@ -36,6 +36,7 @@ function ticks(): string {
 
 export function zoneMarkup(target: number): string {
   return `<g class="fq-zone">
+    <path class="fq-ring r10" d="${band(target - 40, target + 40)}"/>
     <path class="fq-ring r30" d="${band(target - 25, target + 25)}"/>
     <path class="fq-ring r60" d="${band(target - 17, target + 17)}"/>
     <path class="fq-ring r85" d="${band(target - 10, target + 10)}"/>

@@ -3,7 +3,7 @@
 // at once) or one shared phone (two hand-overs, secrets hidden behind a cover).
 
 import { FQ_CLUE_MAX, fqClueProblem } from '../../shared/frequence';
-import { landmarkFor, shareCard, VTIERS, type VTier } from '../../shared/variants';
+import { landmarkFor, shareCard, TIERS, type TierKey } from '../../shared/variants';
 import { ApiError, device, ensureCouple, esc, frame, poll, scene, vpost, type Frame, type Linked } from '../kit';
 import { bindDial, dialMarkup, setNeedle, showZone } from './dial';
 import { FREQUENCE_CARDS } from '../../shared/content/frequence-cards';
@@ -23,13 +23,14 @@ interface Item {
   clue: string;
   target: number;
   guess: number;
-  tier: VTier;
+  tier: TierKey;
 }
 interface RoundView {
   id: string;
   n: number;
   phase: 'clues' | 'guesses' | 'reveal';
-  mine: { cards: Card[]; targets: number[]; clues: string[] | null; swapsLeft: number };
+  daily: boolean;
+  mine: { offers: [Card, Card][]; targets: number[]; picks: (0 | 1)[] | null; clues: string[] | null };
   partner: { cluesIn: boolean; guessesIn: boolean };
   toGuess: { cards: Card[]; clues: string[] } | null;
   myGuesses: number[] | null;
@@ -40,6 +41,7 @@ interface View {
   who: Who;
   best: number;
   last: { n: number; metres: number } | null;
+  dailyPlayed: boolean;
   round: RoundView | null;
 }
 
@@ -52,6 +54,7 @@ let holder: Who = 0;
 let view: View;
 let stopPoll: (() => void) | null = null;
 let clueDraft: string[] = [];
+let pickDraft: (0 | 1 | null)[] = [null, null, null];
 /** Clues the AI questioned, by card: sending the same text again overrides it. */
 let questioned: (string | null)[] = [null, null, null];
 let needles: number[] = [];
@@ -110,16 +113,17 @@ async function lobby(note = '') {
   }
   const r = view.round;
   const open = r && r.phase !== 'reveal';
-  const status = !r
-    ? 'Six cards, three each. About four minutes.'
-    : open
-      ? `Round ${r.n} is under way.`
-      : `Round ${r.n}: ${r.reveal!.metres} m up the tower.`;
+  const status = open
+    ? `Round ${r!.n} is under way.`
+    : view.dailyPlayed
+      ? 'Free play: fresh cards each round.'
+      : 'Today’s cards are ready. Every couple gets the same six scales today.';
   f.render(`
     <section class="v-card fq-lobby">
       <p class="v-kicker">${name(0)} &amp; ${name(1)}</p>
       <h2 class="v-h2">Fréquence</h2>
-      <p class="v-body">${esc(status)}${view.best ? ` <span class="fq-best">Best: ${view.best}&#8202;m</span>` : ''}</p>
+      <p class="v-body">${esc(status)}</p>
+      ${view.last ? `<p class="fq-scores"><span>Last round <b>${view.last.metres}&#8202;m</b></span><span>Best <b>${view.best}&#8202;m</b></span></p>` : ''}
       ${note ? `<p class="v-hint" role="status">${esc(note)}</p>` : ''}
       <div class="v-actions v-stack">
         <button class="v-btn v-primary" data-k="go">${open ? 'Continue round ' + r!.n : 'New round'}</button>
@@ -129,7 +133,7 @@ async function lobby(note = '') {
       <details class="fq-how">
         <summary>How to play</summary>
         <ul>
-          <li>Each of you gets three scales, like Normal to Weird, with a secret target on each.</li>
+          <li>Each of you gets three scales, like Normal to Weird, with a secret target on each. Pick one of two scales for each.</li>
           <li>Write a clue that sits right on your target: a thing, place, person or moment from your life together.</li>
           <li>Your person sees your clue, not the target, and sets the needle.</li>
           <li>The closer the needle, the more you both score. It’s one shared total.</li>
@@ -177,7 +181,8 @@ async function play() {
 function act(r: RoundView) {
   if (r.phase === 'clues') {
     if (clueDraft.length !== 3) clueDraft = ['', '', ''];
-    return clueScreen(0);
+    if (pickDraft.length !== 3) pickDraft = [null, null, null];
+    return pickDraft[0] == null ? pickScreen(0) : clueScreen(0);
   }
   if (needles.length !== 3) needles = [50, 50, 50];
   return guessScreen(0);
@@ -195,6 +200,7 @@ function cover(next: Who) {
   f.main.querySelector('[data-k="ready"]')!.addEventListener('click', async () => {
     holder = next;
     clueDraft = [];
+    pickDraft = [null, null, null];
     needles = [];
     await play();
   });
@@ -226,11 +232,39 @@ function waiting(r: RoundView) {
 
 // ---------- clues ----------
 
+function pickScreen(i: number) {
+  const r = view.round!;
+  setScreen('pick');
+  scene.ambient(false);
+  const pair = r.mine.offers[i];
+  f.render(`
+    <section class="v-card fq-card">
+      <div class="fq-top"><span class="v-kicker">Your card ${i + 1} of 3</span>${dots(i)}</div>
+      <h2 class="v-h2">Pick a scale</h2>
+      <p class="v-body">Choose the one you can think of a clue for. Your target is the same on either.</p>
+      <div class="fq-choices">
+        ${pair.map((c, k) => `<button class="fq-choice" data-pick="${k}" aria-pressed="${pickDraft[i] === k}"><span>${esc(c.left)}</span><i aria-hidden="true"></i><span>${esc(c.right)}</span></button>`).join('')}
+      </div>
+      <div class="v-actions">
+        ${i > 0 ? '<button class="v-btn v-quiet" type="button" data-k="back">Back</button>' : '<button class="v-btn v-quiet" type="button" data-k="lobby">Later</button>'}
+      </div>
+    </section>`);
+  f.main.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach((b) =>
+    b.addEventListener('click', () => {
+      pickDraft[i] = Number(b.dataset.pick) as 0 | 1;
+      clueScreen(i);
+    }),
+  );
+  f.main.querySelector('[data-k="back"]')?.addEventListener('click', () => clueScreen(i - 1));
+  f.main.querySelector('[data-k="lobby"]')?.addEventListener('click', () => lobby());
+}
+
 function clueScreen(i: number, error = '') {
   const r = view.round!;
+  if (pickDraft[i] == null) return pickScreen(i);
   setScreen('clue');
   scene.ambient(false);
-  const card = r.mine.cards[i];
+  const card = r.mine.offers[i][pickDraft[i]!];
   const last = i === 2;
   f.render(`
     <section class="v-card fq-card">
@@ -242,8 +276,7 @@ function clueScreen(i: number, error = '') {
         <p class="fq-hint">Something from your life together works best.</p>
         <p class="v-error" role="alert">${esc(error)}</p>
         <div class="v-actions fq-split">
-          ${i > 0 ? '<button class="v-btn v-quiet" type="button" data-k="back">Back</button>' : '<button class="v-btn v-quiet" type="button" data-k="lobby">Later</button>'}
-          ${r.mine.swapsLeft > 0 ? '<button class="v-btn v-quiet fq-swap" type="button" data-k="swap">Swap card</button>' : ''}
+          <button class="v-btn v-quiet" type="button" data-k="back">Other scale</button>
           <button class="v-btn v-primary" type="submit">${last ? 'Send my clues' : 'Next'}</button>
         </div>
       </form>
@@ -251,32 +284,21 @@ function clueScreen(i: number, error = '') {
   const input = f.main.querySelector<HTMLInputElement>('#fq-clue')!;
   if (error) input.focus();
   input.addEventListener('input', () => (clueDraft[i] = input.value));
-  f.main.querySelector('[data-k="back"]')?.addEventListener('click', () => clueScreen(i - 1));
-  f.main.querySelector('[data-k="lobby"]')?.addEventListener('click', () => lobby());
-  f.main.querySelector('[data-k="swap"]')?.addEventListener('click', async (e) => {
-    (e.currentTarget as HTMLButtonElement).disabled = true;
-    try {
-      view = await api('swap', { round: r.id, i });
-      clueDraft[i] = '';
-      clueScreen(i);
-      f.announce('New card.');
-    } catch (err) {
-      fail(err);
-    }
-  });
+  f.main.querySelector('[data-k="back"]')!.addEventListener('click', () => pickScreen(i));
   f.main.querySelector('form')!.addEventListener('submit', async (e) => {
     e.preventDefault();
     clueDraft[i] = input.value.trim();
     const p = fqClueProblem(clueDraft[i]);
     if (p) return clueScreen(i, p);
-    if (!last) return clueScreen(i + 1);
+    if (!last) return pickDraft[i + 1] == null ? pickScreen(i + 1) : clueScreen(i + 1);
     const btn = f.main.querySelector<HTMLButtonElement>('button[type="submit"]')!;
     btn.disabled = true;
     btn.textContent = 'Checking…';
     try {
       const insist = clueDraft.map((c, k) => (questioned[k] === c ? k : -1)).filter((k) => k >= 0);
-      view = await api('clues', { round: r.id, clues: clueDraft, insist });
+      view = await api('clues', { round: r.id, picks: pickDraft, clues: clueDraft, insist });
       clueDraft = [];
+      pickDraft = [null, null, null];
       questioned = [null, null, null];
       await play();
     } catch (err) {
@@ -347,8 +369,8 @@ function reveal(k: number) {
   setScreen('reveal');
   const it = rv.items[k];
   const g = other(it.giver);
-  const tier = VTIERS[it.tier];
-  const running = rv.items.slice(0, k + 1).reduce((a, x) => a + VTIERS[x.tier].points, 0);
+  const tier = TIERS[it.tier];
+  const running = rv.items.slice(0, k + 1).reduce((a, x) => a + TIERS[x.tier].points, 0);
   f.render(`
     <section class="v-card fq-card fq-reveal">
       <div class="fq-top"><span class="v-kicker">Card ${k + 1} of 6</span>${dots(k, 6)}</div>
@@ -359,7 +381,7 @@ function reveal(k: number) {
         <p class="fq-tier">${tier.name}</p>
         <p class="fq-pts">+${tier.points}</p>
       </div>
-      <p class="fq-line">${it.tier === 'one' ? `${name(g)} read ${name(it.giver)}’s mind.` : `${name(g)} set the needle ${Math.abs(Math.round(it.guess - it.target))} away.`}</p>
+      <p class="fq-line">${it.tier === 'same' ? `${name(g)} read ${name(it.giver)}’s mind.` : ''}</p>
       <div class="v-actions fq-split">
         <span class="fq-running">${running} of ${rv.max}</span>
         <button class="v-btn v-primary" data-k="next">${k === rv.items.length - 1 ? 'See how high we climbed' : 'Next card'}</button>
@@ -387,7 +409,7 @@ function summary() {
       <p class="v-kicker">Round ${r.n} · together</p>
       <p class="fq-metres"><span class="fq-count">0</span>&#8202;m</p>
       <p class="v-body">Up to ${landmarkFor(m)}. ${esc(rv.rating)}</p>
-      <ol class="pips fq-pips" aria-label="${tiers.map((t) => VTIERS[t].name).join(', ')}">${tiers.map((t) => `<li class="pip tier-${t}"></li>`).join('')}</ol>
+      <ol class="pips fq-pips" aria-label="${tiers.map((t) => TIERS[t].name).join(', ')}">${tiers.map((t) => `<li class="pip tier-${t}"></li>`).join('')}</ol>
       <div class="v-actions v-stack">
         <button class="v-btn v-primary" data-k="new">New round</button>
         <button class="v-btn v-secondary" data-k="copy">Copy result</button>
@@ -453,13 +475,14 @@ function sample(screen: string): View {
       const guess = giver === 0 ? guesses[i] : [21, 40, 50][i];
       items.push({ giver, card: giver === 0 ? mine[i] : theirs[i], clue: giver === 0 ? clues[i] : ['Sunday mornings', 'Karaoke night', 'The red sofa'][i], target, guess, tier: fqTier(Math.abs(guess - target)) });
     }
-  const total = items.reduce((a, x) => a + VTIERS[x.tier].points, 0);
+  const total = items.reduce((a, x) => a + TIERS[x.tier].points, 0);
   const phase = screen === 'guess' || screen === 'waiting-guess' ? 'guesses' : screen === 'reveal' || screen === 'summary' ? 'reveal' : 'clues';
   return {
     names: ['Léa', 'Max'],
     who: 0,
     best: 240,
-    last: null,
+    last: { n: 3, metres: 190 },
+    dailyPlayed: screen !== 'lobby-empty',
     round:
       screen === 'lobby-empty'
         ? null
@@ -467,7 +490,8 @@ function sample(screen: string): View {
             id: 'sample',
             n: 4,
             phase,
-            mine: { cards: mine, targets, clues: screen === 'waiting' ? clues : null, swapsLeft: 1 },
+            daily: false,
+            mine: { offers: mine.map((c, i) => [c, FREQUENCE_CARDS[20 + i]] as [Card, Card]), targets, picks: screen === 'waiting' ? [0, 0, 0] : null, clues: screen === 'waiting' ? clues : null },
             partner: { cluesIn: phase !== 'clues', guessesIn: phase === 'reveal' },
             toGuess: phase === 'clues' ? null : { cards: theirs, clues: ['Sunday mornings', 'Karaoke night', 'The red sofa'] },
             myGuesses: screen === 'waiting-guess' ? guesses : null,
@@ -483,8 +507,9 @@ function showGallery(screen: string) {
   document.querySelector('.v-mode')!.textContent = 'Fréquence · sample';
   const r = view.round;
   if (screen === 'lobby' || screen === 'lobby-empty') return lobby();
-  if (screen === 'clue') return (clueDraft = ['Our first flat', '', '']), clueScreen(0);
-  if (screen === 'clue-error') return (clueDraft = ['pretty far right', '', '']), clueScreen(0, 'Give a thing, not a position. Try a place, a person or a moment.');
+  if (screen === 'pick') return (clueDraft = ['', '', '']), (pickDraft = [null, null, null]), pickScreen(0);
+  if (screen === 'clue') return (clueDraft = ['Our first flat', '', '']), (pickDraft = [0, null, null]), clueScreen(0);
+  if (screen === 'clue-error') return (clueDraft = ['pretty far right', '', '']), (pickDraft = [0, null, null]), clueScreen(0, 'Give a thing, not a position. Try a place, a person or a moment.');
   if (screen === 'guess') return (needles = [50, 50, 50]), guessScreen(0);
   if (screen === 'cover') return cover(1);
   if (screen === 'waiting' || screen === 'waiting-guess') return waiting(r!);

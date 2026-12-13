@@ -1,5 +1,5 @@
 // Fréquence rules shared by the server and the client (IDEATION.md §5).
-import type { VTier } from './variants';
+import type { TierKey } from './game';
 
 export const FQ_CARDS_EACH = 3;
 export const FQ_MAX = 600;
@@ -7,14 +7,18 @@ export const FQ_CLUE_MAX = 40;
 export const FQ_BAND = 4; // the bullseye: within 4 units scores 100
 
 /** Tier for a needle at distance d (0–100 scale) from the target. */
-export function fqTier(d: number): VTier {
+export function fqTier(d: number): TierKey {
   const x = Math.abs(d);
-  if (x <= 4) return 'one';
-  if (x <= 10) return 'ooh';
-  if (x <= 17) return 'bien';
-  if (x <= 25) return 'comme';
-  return 'pardon';
+  if (x <= 4) return 'same';
+  if (x <= 10) return 'close';
+  if (x <= 17) return 'warm';
+  if (x <= 25) return 'lukewarm';
+  if (x <= 40) return 'far';
+  return 'zut';
 }
+
+/** Ring half-widths drawn around a target, from the bullseye out (same, close, warm, lukewarm, far). */
+export const FQ_RINGS = [4, 10, 17, 25, 40] as const;
 
 const POSITION_WORDS = ['left', 'right', 'middle', 'centre', 'center', 'halfway', 'edge', 'end', 'scale', 'dial', 'needle', 'number'];
 
