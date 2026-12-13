@@ -17,7 +17,7 @@ const post = async (path, body) => {
 };
 const fq = (action, body) => post(`/api/v/frequence/${action}`, body);
 const ids = (offers) => offers.map((p) => p.map((c) => `${c.id}:${c.left}`).join('|')).join(',');
-const TIER = (d) => (d <= 4 ? 'same' : d <= 10 ? 'close' : d <= 17 ? 'warm' : d <= 25 ? 'lukewarm' : d <= 40 ? 'far' : 'zut');
+const TIER = (d) => (d <= 4 ? 'same' : d <= 9 ? 'close' : d <= 15 ? 'warm' : d <= 22 ? 'lukewarm' : d <= 35 ? 'far' : 'zut');
 const POINTS = { same: 100, close: 85, warm: 60, lukewarm: 30, far: 10, zut: 0 };
 const needle = (t, d) => (t > 50 ? t - d : t + d);
 
@@ -69,7 +69,7 @@ const aPicked = a.round.mine.offers.map((p, i) => p[[1, 0, 1][i]].id);
 ok(JSON.stringify(b.round.toGuess.cards.map((c) => c.id)) === JSON.stringify(aPicked), 'B guesses on the scales A picked');
 ok(!JSON.stringify(b.round.toGuess).includes('target') && !JSON.stringify(b).includes(JSON.stringify(a.round.mine.targets)), 'B still cannot see A’s targets');
 
-// needles at known distances: d = 0, 4, 5 on A's cards and 10, 11, 17 on B's
+// needles at known distances: d = 0, 4, 5 on A’s cards and 9, 10, 15 on B’s
 async function play(r, A, B, aT, bT, dOnA, dOnB) {
   const gB = aT.map((t, i) => needle(t, dOnA[i])); // B guesses A's cards
   const gA = bT.map((t, i) => needle(t, dOnB[i]));
@@ -84,7 +84,7 @@ async function play(r, A, B, aT, bT, dOnA, dOnB) {
   ok(x.round.reveal.total === total && x.round.reveal.metres === Math.round((330 * total) / 600), `total ${total} → ${x.round.reveal.metres} m, “${x.round.reveal.rating}”`);
   return x;
 }
-b = await play(round, A, B, a.round.mine.targets, b.round.mine.targets, [0, 4, 5], [10, 11, 17]);
+b = await play(round, A, B, a.round.mine.targets, b.round.mine.targets, [0, 4, 5], [9, 10, 15]);
 a = await fq('state', A);
 ok(a.best === b.round.reveal.metres && a.last?.n === 1 && a.dailyPlayed === true, 'history records the round, and today’s daily is played');
 
@@ -97,7 +97,7 @@ b = await fq('state', B);
 const r2 = a.round.id;
 await fq('clues', { ...A, round: r2, picks: [0, 0, 0], clues: ['Tea', 'Paris', 'Grandma'] });
 b = await fq('clues', { ...B, round: r2, picks: [1, 1, 1], clues: ['Coffee', 'Rome', 'Grandpa'] });
-b = await play(r2, A, B, a.round.mine.targets, b.round.mine.targets, [18, 25, 26], [40, 41, 0]);
+b = await play(r2, A, B, a.round.mine.targets, b.round.mine.targets, [16, 22, 23], [35, 36, 0]);
 const stale = await call('/api/v/frequence/guesses', { ...A, round: round, guesses: [1, 2, 3] });
 ok(stale.status === 409 && stale.data.stale, 'a stale round id is refused');
 

@@ -109,9 +109,10 @@ export function showZone(root: Element, target: number) {
 }
 
 /** Makes the dial draggable. Calls onChange with the new value (0–100). */
-export function bindDial(root: Element, start: number, left: string, right: string, onChange: (v: number) => void) {
+/** A needle that is not on the dial until the first touch (a needle at 50 anchors lazy guesses). */
+export function bindDial(root: Element, start: number | null, left: string, right: string, onChange: (v: number) => void) {
   const svg = root.querySelector<SVGSVGElement>('.fq-svg')!;
-  let value = start;
+  let value: number | null = start;
   const apply = (v: number, instant: boolean) => {
     value = Math.round(Math.max(0, Math.min(100, v)) * 10) / 10;
     setNeedle(root, value, instant);
@@ -144,12 +145,17 @@ export function bindDial(root: Element, start: number, left: string, right: stri
   svg.addEventListener('pointercancel', end);
   svg.addEventListener('keydown', (e) => {
     const step = e.shiftKey ? 10 : 1;
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') apply(value - step, false);
+    if (value === null && ['ArrowLeft', 'ArrowDown', 'ArrowRight', 'ArrowUp'].includes(e.key)) apply(50, false);
+    else if (value === null) {
+      if (e.key === 'Home') apply(0, false);
+      else if (e.key === 'End') apply(100, false);
+      else return;
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') apply(value - step, false);
     else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') apply(value + step, false);
     else if (e.key === 'Home') apply(0, false);
     else if (e.key === 'End') apply(100, false);
     else return;
     e.preventDefault();
   });
-  apply(start, true);
+  if (start !== null) apply(start, true);
 }

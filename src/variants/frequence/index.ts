@@ -57,7 +57,7 @@ let clueDraft: string[] = [];
 let pickDraft: (0 | 1 | null)[] = [null, null, null];
 /** Clues the AI questioned, by card: sending the same text again overrides it. */
 let questioned: (string | null)[] = [null, null, null];
-let needles: number[] = [];
+let needles: (number | null)[] = [];
 
 /** ?gallery=<screen> shows a screen with sample data and no server, for design checks. */
 const gallery = new URLSearchParams(location.search).get('gallery');
@@ -184,7 +184,7 @@ function act(r: RoundView) {
     if (pickDraft.length !== 3) pickDraft = [null, null, null];
     return pickDraft[0] == null ? pickScreen(0) : clueScreen(0);
   }
-  if (needles.length !== 3) needles = [50, 50, 50];
+  if (needles.length !== 3) needles = [null, null, null];
   return guessScreen(0);
 }
 
@@ -274,6 +274,7 @@ function clueScreen(i: number, error = '') {
         <label class="v-label" for="fq-clue">Your clue for ${name(other(holder))}</label>
         <input class="v-input" id="fq-clue" maxlength="${FQ_CLUE_MAX}" autocomplete="off" enterkeyhint="${last ? 'send' : 'next'}" value="${esc(clueDraft[i] ?? '')}" placeholder="Something that sits right on the gold">
         <p class="fq-hint">Something from your life together works best.</p>
+        <p class="fq-hint">Say whose point of view it is if it matters (“my karaoke video”).</p>
         <p class="v-error" role="alert">${esc(error)}</p>
         <div class="v-actions fq-split">
           <button class="v-btn v-quiet" type="button" data-k="back">Other scale</button>
@@ -333,15 +334,20 @@ function guessScreen(i: number) {
       <p class="fq-says">${name(o)} says</p>
       <p class="fq-clue">“${esc(tg.clues[i])}”</p>
       ${dialMarkup({ left: esc(card.left), right: esc(card.right), needle: needles[i], interactive: true, label: `Where ${esc(view.names[o])}’s clue sits` })}
-      <p class="fq-hint fq-drag">Drag the needle, or use the arrow keys.</p>
+      <p class="fq-hint fq-drag">${needles[i] == null ? 'Tap the dial where you think it sits, then drag.' : 'Drag the needle, or use the arrow keys.'}</p>
       <div class="v-actions fq-split">
         ${i > 0 ? '<button class="v-btn v-quiet" type="button" data-k="back">Back</button>' : '<button class="v-btn v-quiet" type="button" data-k="lobby">Later</button>'}
-        <button class="v-btn v-primary" type="button" data-k="lock">${last ? 'Lock in all three' : 'Lock it in'}</button>
+        <button class="v-btn v-primary" type="button" data-k="lock"${needles[i] == null ? ' disabled' : ''}>${last ? 'Lock in all three' : 'Lock it in'}</button>
       </div>
       <p class="v-error" role="alert"></p>
     </section>`);
   const dial = f.main.querySelector('.fq-dial')!;
-  bindDial(dial, needles[i], card.left, card.right, (v) => (needles[i] = v));
+  const lock = f.main.querySelector<HTMLButtonElement>('[data-k="lock"]')!;
+  bindDial(dial, needles[i] ?? null, card.left, card.right, (v) => {
+    needles[i] = v;
+    lock.disabled = false;
+    f.main.querySelector('.fq-drag')!.textContent = 'Drag the needle, or use the arrow keys.';
+  });
   f.main.querySelector('[data-k="back"]')?.addEventListener('click', () => guessScreen(i - 1));
   f.main.querySelector('[data-k="lobby"]')?.addEventListener('click', () => lobby());
   f.main.querySelector('[data-k="lock"]')!.addEventListener('click', async (e) => {
@@ -510,7 +516,8 @@ function showGallery(screen: string) {
   if (screen === 'pick') return (clueDraft = ['', '', '']), (pickDraft = [null, null, null]), pickScreen(0);
   if (screen === 'clue') return (clueDraft = ['Our first flat', '', '']), (pickDraft = [0, null, null]), clueScreen(0);
   if (screen === 'clue-error') return (clueDraft = ['pretty far right', '', '']), (pickDraft = [0, null, null]), clueScreen(0, 'Give a thing, not a position. Try a place, a person or a moment.');
-  if (screen === 'guess') return (needles = [50, 50, 50]), guessScreen(0);
+  if (screen === 'guess') return (needles = [null, null, null]), guessScreen(0);
+  if (screen === 'guess-placed') return (needles = [62, 50, 50]), guessScreen(0);
   if (screen === 'cover') return cover(1);
   if (screen === 'waiting' || screen === 'waiting-guess') return waiting(r!);
   if (screen === 'reveal') return reveal(Number(new URLSearchParams(location.search).get('card') ?? 0));

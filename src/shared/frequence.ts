@@ -10,15 +10,15 @@ export const FQ_BAND = 4; // the bullseye: within 4 units scores 100
 export function fqTier(d: number): TierKey {
   const x = Math.abs(d);
   if (x <= 4) return 'same';
-  if (x <= 10) return 'close';
-  if (x <= 17) return 'warm';
-  if (x <= 25) return 'lukewarm';
-  if (x <= 40) return 'far';
+  if (x <= 9) return 'close';
+  if (x <= 15) return 'warm';
+  if (x <= 22) return 'lukewarm';
+  if (x <= 35) return 'far';
   return 'zut';
 }
 
 /** Ring half-widths drawn around a target, from the bullseye out (same, close, warm, lukewarm, far). */
-export const FQ_RINGS = [4, 10, 17, 25, 40] as const;
+export const FQ_RINGS = [4, 9, 15, 22, 35] as const;
 
 const POSITION_WORDS = ['left', 'right', 'middle', 'centre', 'center', 'halfway', 'edge', 'end', 'scale', 'dial', 'needle', 'number'];
 
