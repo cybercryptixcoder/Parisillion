@@ -387,7 +387,7 @@ function summary() {
       <p class="v-kicker">Round ${r.n} · together</p>
       <p class="fq-metres"><span class="fq-count">0</span>&#8202;m</p>
       <p class="v-body">Up to ${landmarkFor(m)}. ${esc(rv.rating)}</p>
-      <p class="fq-emoji" aria-label="${tiers.map((t) => VTIERS[t].name).join(', ')}">${tiers.map((t) => VTIERS[t].emoji).join('')}</p>
+      <ol class="pips fq-pips" aria-label="${tiers.map((t) => VTIERS[t].name).join(', ')}">${tiers.map((t) => `<li class="pip tier-${t}"></li>`).join('')}</ol>
       <div class="v-actions v-stack">
         <button class="v-btn v-primary" data-k="new">New round</button>
         <button class="v-btn v-secondary" data-k="copy">Copy result</button>
