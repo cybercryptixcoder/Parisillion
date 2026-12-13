@@ -38,7 +38,7 @@ function pagesFunctions(): Plugin {
           return;
         }
         const v = req.url?.match(/^\/api\/v\/([a-z0-9-]+)\/([a-z0-9-]+)$/);
-        const m = v ? null : req.url?.match(/^\/api\/(couple|state|round|answers|guess|forget)$/);
+        const m = v ? null : req.url?.match(/^\/api\/(couple|state|round|answers|guess|forget|map|bump)$/);
         if ((!m && !v) || req.method !== 'POST') return next();
         const chunks: Buffer[] = [];
         for await (const c of req) chunks.push(c as Buffer);

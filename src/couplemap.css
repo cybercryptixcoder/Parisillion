@@ -1,0 +1,27 @@
+/* Question-stream additions: "About you two" screen, the optional "because",
+   the unsure hint and the answerer's "It was closer" raise. Uses the page's
+   tokens only, so a restyle of style.css/system.css carries over. */
+
+.input.why { grid-column: 1 / -1; margin-top: 8px; font-size: 15px; min-height: 44px; }
+.because { margin: 2px 4px 0; font-size: 15px; font-style: italic; color: #4a5f8c; }
+.pair-said .because { color: var(--ink-soft); font-weight: 500; }
+.unsure { margin: 6px 4px 0; font-size: 14px; color: #4a5f8c; }
+.raised { margin: 4px 0 0; font-size: 13.5px; color: var(--ink-soft); }
+.bump { margin-top: 6px; }
+.bump-pick { margin-top: 8px; }
+
+.map-form fieldset { border: 0; padding: 0; margin: 18px 0 0; }
+.map-form legend { font-family: var(--serif); font-size: 20px; padding: 0; margin-bottom: 2px; }
+.map-field .label { margin-top: 14px; }
+.map-why { margin: 4px 2px 0; font-size: 13.5px; color: var(--on-sky-soft); }
+.map-theirs { margin-top: 18px; }
+.map-theirs summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+.map-read { margin: 4px 0 0; }
+.map-read dt { font-size: 13.5px; color: var(--on-sky-soft); margin-top: 8px; }
+.map-read dd { margin: 2px 0 0; font-size: 15.5px; }
+.map-empty { font-size: 15px; color: var(--on-sky-soft); margin: 4px 0 0; }
+.map-prompt { margin-top: 14px; }
+.map-prompt .btn { margin-top: 8px; }
+.map-line { margin: 12px 0 0; }
+.screen.map h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(28px, 7vw, 38px); margin: 0 0 8px; }
+.screen.map .body { font-size: 16px; line-height: 1.45; margin: 0; }
