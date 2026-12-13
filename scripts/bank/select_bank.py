@@ -5,9 +5,10 @@ Usage: python3 -I scripts/bank/select_bank.py <pipeline dir> [per_slot]
 Rules, in order:
   1. Gate: passed the rubric gate (A>=1, F=2, G>=1, total>=10) and was simulated
      on at least 6 answer/guess pairs.
-  2. Dixit filter: retire if simulated couples got it "same" too often (>=0.6, too
+  2. Dixit filter: retire if simulated couples got it "same" too often (>=0.75, too
      easy, free points) or "far" too often (>=0.5, a blind guess), or if answerers
-     often had no real answer (low confidence >= 0.25).
+     often had no real answer (low confidence in 3 of 8 plays or more). With only 8
+     plays per question these are coarse, so they catch extremes only.
   3. Rank: rubric total, plus a bonus for a mean score near the middle of the scale
      (where guessing is a real challenge), minus a penalty for low confidence.
   4. Variety: at most 3 questions per theme in a slot, and no near-duplicate wording.
@@ -19,6 +20,7 @@ import sys
 from pathlib import Path
 
 OUT = Path(sys.argv[1])
+MIN_PLAYS = int(__import__('os').environ.get('MIN_PLAYS', '6'))
 PER_SLOT = int(sys.argv[2]) if len(sys.argv) > 2 else 18
 SLOTS = ['tastes', 'childhood', 'places', 'ways', 'people', 'dreams', 'us']
 
@@ -48,13 +50,13 @@ for slot in SLOTS:
         why = None
         if not gate(r):
             why = f'rubric gate ({r["rubric_total"]}/14; {r.get("fix", "")})'
-        elif r.get('sim_n', 0) < 6:
+        elif r.get('sim_n', 0) < MIN_PLAYS:
             why = 'too few simulated plays'
-        elif r['sim_same'] >= 0.6:
+        elif r['sim_same'] >= 0.75:
             why = f'too easy: same {r["sim_same"]}'
         elif r['sim_far'] >= 0.5:
             why = f'blind guess: far {r["sim_far"]}'
-        elif r['sim_lowconf'] >= 0.25:
+        elif r['sim_lowconf'] >= 0.375:
             why = f'often no real answer: low confidence {r["sim_lowconf"]}'
         if why:
             rejected.append({**r, 'reason': why})
@@ -69,7 +71,7 @@ for slot in SLOTS:
         if themes.get(r['theme'], 0) >= 3:
             rejected.append({**r, 'reason': f'theme {r["theme"]} already 3 times'})
             continue
-        dup = next((c for c in chosen if len(words(c['q']) & words(r['q'])) >= max(3, 0.6 * min(len(words(c['q'])), len(words(r['q']))))), None)
+        dup = next((c for c in chosen if len(words(c['q']) & words(r['q'])) >= max(2, 0.6 * min(len(words(c['q'])), len(words(r['q']))))), None)
         if dup:
             rejected.append({**r, 'reason': f'near-duplicate of {dup["id"]}'})
             continue
