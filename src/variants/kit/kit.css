@@ -1,0 +1,52 @@
+/* Shared look for new variants: enamel plaques over the painted scene, sized so
+   the painting stays visible (cards sit low on phones, beside it on desktop). */
+.v-shell { position: relative; z-index: 2; min-height: 100dvh; display: flex; flex-direction: column; }
+.v-top { display: flex; align-items: center; gap: 12px; padding: max(14px, env(safe-area-inset-top)) 18px 0; padding-right: 150px; }
+.v-top .wordmark { font: 400 22px/1 var(--serif); color: var(--on-sky); text-decoration: none; }
+.v-mode { font: 600 12px/1 var(--cond); letter-spacing: 0.14em; text-transform: uppercase; color: var(--on-sky-soft); }
+.v-main { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; width: min(100%, var(--col)); margin: 0 auto; padding: 20px 16px calc(var(--roofs-h) * 0.35 + 16px); outline: none; }
+@media (min-width: 900px) {
+  .v-main { justify-content: center; margin: 0 0 0 clamp(24px, 9vw, 160px); padding-bottom: 48px; }
+}
+.v-card {
+  background: rgb(247 248 244 / 0.94);
+  color: var(--ink);
+  border-radius: 20px;
+  padding: 22px 20px 20px;
+  box-shadow: 0 18px 50px rgb(8 10 30 / 0.35), inset 0 0 0 1px rgb(255 255 255 / 0.6);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  animation: v-in 0.45s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+@keyframes v-in { from { opacity: 0; transform: translateY(14px); } }
+@media (prefers-reduced-motion: reduce) { .v-card { animation: none; } }
+.v-intro { background: rgb(247 248 244 / 0.9); }
+.v-h1 { margin: 0 0 6px; font: 400 clamp(34px, 8vw, 48px)/1.02 var(--serif); }
+.v-h2 { margin: 0 0 8px; font: 400 28px/1.1 var(--serif); }
+.v-lede, .v-body { margin: 0 0 14px; color: var(--ink-soft); }
+.v-kicker { margin: 0 0 6px; font: 600 12.5px/1 var(--cond); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); }
+.v-form { display: grid; gap: 6px; }
+.v-label { font-weight: 650; font-size: 14.5px; margin-top: 6px; }
+.v-input {
+  width: 100%; height: 50px; padding: 0 14px; border-radius: 12px; font-size: 17px;
+  border: 1.5px solid rgb(20 28 51 / 0.18); background: #fff; color: var(--ink);
+}
+.v-input:focus { outline: none; border-color: var(--plaque); box-shadow: 0 0 0 3px rgb(30 58 114 / 0.2); }
+.v-error { min-height: 1.2em; margin: 4px 0 0; color: #b4232f; font-size: 14.5px; }
+.v-actions { display: flex; gap: 10px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+.v-stack { flex-direction: column; align-items: stretch; }
+.v-pair > * { flex: 1; }
+.v-btn {
+  height: 50px; padding: 0 20px; border-radius: 14px; border: none; font-weight: 700; font-size: 16.5px;
+  transition: transform 0.12s, box-shadow 0.2s, background 0.2s;
+}
+.v-btn:active { transform: scale(0.98); }
+.v-btn:disabled { opacity: 0.55; cursor: default; }
+.v-primary { background: var(--lamp); color: #2a1a00; box-shadow: 0 6px 18px rgb(242 169 59 / 0.35); }
+.v-primary:hover { background: #f5b553; }
+.v-secondary { background: var(--plaque); color: var(--enamel); }
+.v-quiet { background: transparent; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.v-key { margin: 6px 0 4px; font: 400 34px/1 var(--serif); letter-spacing: 0.08em; text-align: center; color: var(--plaque); }
+.v-hint { min-height: 1.2em; margin: 8px 0 0; font-size: 14px; color: var(--ink-soft); word-break: break-all; }
+.v-wait { display: flex; align-items: center; gap: 10px; color: var(--ink-soft); }
+.v-wait::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--lamp); animation: v-pulse 1.4s ease-in-out infinite; }
+@keyframes v-pulse { 50% { opacity: 0.3; transform: scale(0.7); } }
