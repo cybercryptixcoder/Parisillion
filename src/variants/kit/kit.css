@@ -9,7 +9,10 @@
 .v-mode { font: 700 var(--fs-label)/1 var(--cond); letter-spacing: 0.14em; text-transform: uppercase; color: var(--paper-dim); }
 .v-main { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; width: min(100%, var(--col)); margin: 0 auto; padding: 20px 12px max(12px, env(safe-area-inset-bottom)); outline: none; }
 @media (min-width: 900px) {
-  .v-main { width: min(100%, 440px); justify-content: center; margin: 0 0 0 clamp(24px, 7vw, 120px); padding-bottom: 48px; }
+  /* Same rail as the classic game: 460 px wide, wordmark and panel share one left edge. */
+  .v-main { width: min(100%, var(--col, 460px)); justify-content: center; margin: 0 0 0 max(56px, 6vw); padding: 2vh 0 6vh; }
+  .v-top { padding: 26px 150px 0 max(56px, 6vw); }
+  .v-top .wordmark { font-size: 24px; }
 }
 /* Surfaces and controls come from the design system (src/ui/system.css):
    .v-card is its glass .panel, .v-btn its .btn, .v-input its .input. */
@@ -88,7 +91,6 @@
 /* A lone main button fills the row (thumb-sized on phones); "Later | Next" rows sit at the two ends. */
 .v-actions > .v-primary:only-child { flex: 1; }
 .v-actions:has(> .v-quiet):has(> .v-primary):not(.v-stack):not(.v-pair) { justify-content: space-between; }
-@media (min-width: 900px) { .v-actions > .v-primary:only-child { flex: 0 1 auto; min-width: 200px; } }
 
 /* "We're sharing one phone" and any other yes/no setting: a small switch, not a bare checkbox. */
 .v-card label:has(> input[type='checkbox']) { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; color: var(--paper-dim); }
