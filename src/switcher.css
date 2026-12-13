@@ -9,7 +9,7 @@
   font-family: 'Sofia Sans Variable', 'Sofia Sans', system-ui, sans-serif;
 }
 .vsw-pill {
-  position: fixed;
+  position: absolute; /* scrolls away with the page header instead of floating over content */
   z-index: 60;
   top: max(12px, env(safe-area-inset-top));
   right: max(12px, env(safe-area-inset-right));
@@ -38,6 +38,11 @@
   outline-offset: 2px;
 }
 .vsw-pill-name { max-width: 9.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Phones: an icon-only button, so it never crowds the header. */
+@media (max-width: 599px) {
+  .vsw-pill { width: 36px; height: 36px; padding: 0; justify-content: center; }
+  .vsw-pill-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
 
 .vsw-sheet {
   margin: auto auto 0;

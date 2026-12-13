@@ -273,7 +273,7 @@
 /* ---------- motion ---------- */
 
 /* children of an entering screen rise in, one after another */
-.enter > * { animation: sys-rise var(--d-3) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 45ms + 40ms); }
+.enter > * { animation: sys-rise var(--d-3) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 45ms + 120ms); }
 .enter > :nth-child(1) { --i: 0; } .enter > :nth-child(2) { --i: 1; } .enter > :nth-child(3) { --i: 2; }
 .enter > :nth-child(4) { --i: 3; } .enter > :nth-child(5) { --i: 4; } .enter > :nth-child(6) { --i: 5; }
 .enter > :nth-child(n + 7) { --i: 6; }
