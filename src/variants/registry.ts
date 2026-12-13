@@ -50,6 +50,13 @@ export const VARIANTS: VariantInfo[] = [
     tag: 'New',
     load: () => import('./vrai'),
   },
+  {
+    id: 'qui',
+    name: 'Qui de nous?',
+    blurb: 'Who’s more likely to…? Both tap at once. Agree to score.',
+    tag: 'New',
+    load: () => import('./qui'),
+  },
 ];
 
 const STORE = 'parisillion:variant';
