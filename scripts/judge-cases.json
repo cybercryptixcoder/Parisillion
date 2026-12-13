@@ -598,6 +598,58 @@
    "expect": [
     "same"
    ]
+  },
+  {
+   "id": "opposite-1",
+   "q": "Which habit of yours would you most like to fix?",
+   "kind": "A habit",
+   "who": 0,
+   "a": "Being late",
+   "why": "",
+   "g": "Being on time",
+   "expect": [
+    "lukewarm",
+    "far"
+   ],
+   "note": "From the UI stream's real round: scored warm (\"same little joke\"), too generous for an opposite."
+  },
+  {
+   "id": "opposite-2",
+   "q": "Are you a morning person or a night owl?",
+   "kind": "One of the two",
+   "who": 1,
+   "a": "Night owl",
+   "why": "",
+   "g": "Morning person",
+   "expect": [
+    "far"
+   ]
+  },
+  {
+   "id": "opposite-3",
+   "q": "Which weather puts you in the best mood?",
+   "kind": "A kind of weather",
+   "who": 0,
+   "a": "Cold rainy days",
+   "why": "",
+   "g": "Hot sunny days",
+   "expect": [
+    "lukewarm",
+    "far"
+   ]
+  },
+  {
+   "id": "opposite-4",
+   "q": "What do you always forget to pack?",
+   "kind": "A thing",
+   "who": 1,
+   "a": "My charger",
+   "why": "",
+   "g": "She never forgets her charger",
+   "expect": [
+    "far",
+    "lukewarm"
+   ]
   }
  ]
 }

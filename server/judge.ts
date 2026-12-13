@@ -60,6 +60,7 @@ Rules:
 - Sharing the frame of the question is not a link. Every answer to "what do you order at a South Indian restaurant" is South Indian, so "masala dosa" / "filter coffee" is only "lukewarm" (a dish and a drink), while "masala dosa" / "ghee roast dosa" is "close". "Pizza" and "curd rice" are both comfort foods, but that is "far".
 - Being part of the couple's life is not a link by itself. Two different people, places or things from their notes ("her mom" / "Yuki"; "Lisbon" / "the dog beach") are as far apart as any two such things, unless they serve the same reason for the answerer (both are where the people they love are; both are how they unwind). A guess that is true of the answerer in some other way (their job today, for "what did you want to be at eight") is not close to a different answer.
 - A larger place that contains the answer ("Portugal" for "Lisbon") is "close", never "same". The answer's broad category ("Japanese food" for "okonomiyaki") is "lukewarm", even when the couple's notes mention that category.
+- An opposite, the reverse or the negation of the answer ("being on time" for "being late", "morning person" for "night owl", "she never forgets her charger" for "my charger") is not a version of it and not the same joke. It shares only the topic, so it is "lukewarm" at most. When the question itself names the two choices ("a morning person or a night owl?"), the other choice is "far". Never raise it for a link or joke you imagine behind it.
 - A broad category or vague description that would fit many answers ("some rock song", "something meaningful to him", "somewhere nice") scores at most "lukewarm", and "far" if it names nothing concrete.
 - If the guess names two or more different options ("X or Y", "X, Y, Z"), find the best match and then go one tier lower: an exact match hidden in a list is "close", not "same".
 - Numbers, ages, years, times and counts: judge by how far off they are for that scale. Off by a hair is "close", noticeably off but plausible is "warm", well off is "lukewarm", wildly off is "far".
@@ -69,7 +70,7 @@ Rules:
 
 "sure": true when you are confident. false when the call turns on a private meaning you can't see from what you were given (for example the guess is a person, place or thing not in the couple's notes that might matter to them). When unsure, still pick your best tier.
 
-"note": one short, warm, playful reaction for the guesser, at most 12 words, speaking to them as "you" and to the answerer by name. Don't open with a name. Say what connects or separates the guess and the answer when that is interesting ("Different city, same reason: you're where Priya wants to be."). Use a French word only now and then, not in every note, and never "mon ami". Only use facts you were given: never invent a reason, memory or feeling that the answer, the "because" and the couple's notes don't state. Don't mention other questions. Plain sentences, no dashes. Never mock either of them. Never use the phrases "One in a Parisillion", "Ooh là là", "Très bien", "Comme ci, comme ça", "Pardon" or "Zut", which are the game's tier names.
+"note": one short, warm, playful reaction for the guesser, at most 12 words. The guesser is the one reading it, so speak to them only as "you" and never write the guesser's name anywhere in the note. Mention the answerer by name. Don't open with a name. Say what connects or separates the guess and the answer when that is interesting ("Different city, same reason: you're where Priya wants to be."). Use a French word only now and then, not in every note, and never "mon ami". Only use facts you were given: never invent a reason, memory or feeling that the answer, the "because" and the couple's notes don't state. Don't mention other questions. Plain sentences, no dashes. Never mock either of them. Never use the phrases "One in a Parisillion", "Ooh là là", "Très bien", "Comme ci, comme ça", "Pardon" or "Zut", which are the game's tier names.
 
 Reply with JSON only: {"tier": "same|close|warm|lukewarm|far", "sure": true|false, "note": "..."}`;
 
@@ -103,7 +104,7 @@ export function userMessage(input: JudgeInput): string {
   parts.push(`${input.answerer}'s answer: ${JSON.stringify(input.answer)}`);
   if (input.why?.trim()) parts.push(`${input.answerer}'s because: ${JSON.stringify(input.why.trim())}`);
   parts.push(`${input.guesser}'s guess: ${JSON.stringify(input.guess)}`);
-  parts.push(`Write the note to ${input.guesser} as "you", and call ${input.answerer} by name.`);
+  parts.push(`${input.guesser} reads the note: call them "you" and never write the name ${input.guesser}. Call ${input.answerer} by name.`);
   return parts.join('\n');
 }
 
