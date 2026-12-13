@@ -9,10 +9,12 @@ import { device, drafts, formatKey, type Linked } from './device';
 import { scene } from './scene';
 import { GUESS_SECONDS, heightFor, levelFor, LIMITS, MAX_POINTS, ROUND_SIZE, TIER_ORDER, TIERS, type TierKey } from './shared/game';
 import { SLOTS } from './shared/questions';
+import { filledCount } from './shared/couple';
+import { mapPrompt, mapScreen, readMapForm } from './couplemap';
 
 // ---------- state ----------
 
-type Screen = 'home' | 'create' | 'invite' | 'enterKey' | 'join' | 'lobby' | 'answer' | 'guess' | 'results' | 'forget';
+type Screen = 'home' | 'create' | 'invite' | 'enterKey' | 'join' | 'lobby' | 'answer' | 'guess' | 'results' | 'forget' | 'map';
 
 interface GuessUi {
   i: number;
@@ -31,6 +33,12 @@ const app = {
   joining: null as { key: string; names: [string, string] } | null,
   answerIndex: 0,
   answers: [] as string[],
+  /** Optional "because" for each answer. */
+  whys: [] as string[],
+  /** Couple map screen: opened before the first round, or skipped this visit. */
+  map: { first: false, skipped: false, busy: false, error: '' },
+  /** Recap row whose "it was closer" choices are open. */
+  bumpOpen: -1,
   guessUi: null as GuessUi | null,
   busy: false,
   notice: '',
@@ -450,6 +458,7 @@ const render: Record<Screen, () => string> = {
       <h2 class="couple">${esc(s.names[0])} <span class="couple-amp">&amp;</span> ${esc(s.names[1])}</h2>
       ${app.notice ? `<p class="notice" role="alert">${esc(app.notice)}</p>` : ''}
       <div class="card">${card}</div>
+      ${mapPrompt(s)}
       ${
         hist.length
           ? `<div class="history"><p class="label">Your rounds</p><ol>${hist
@@ -491,6 +500,8 @@ const render: Record<Screen, () => string> = {
       <form class="field" data-form="answer" novalidate>
         <label class="sr-only" for="ans">Your answer</label>
         <input class="input" id="ans" maxlength="${LIMITS.answer}" placeholder="${esc(q.kind)}" autocomplete="off" enterkeyhint="${last ? 'done' : 'next'}" value="${esc(app.answers[i] ?? '')}">
+        <label class="sr-only" for="why">Because (optional)</label>
+        <input class="input why" id="why" maxlength="${LIMITS.answer}" placeholder="Because… (optional, helps the judge)" autocomplete="off" enterkeyhint="${last ? 'done' : 'next'}" value="${esc(app.whys[i] ?? '')}">
         <p class="error" role="alert">${esc(app.error)}</p>
         <div class="actions split">
           ${i > 0 ? '<button class="btn quiet" type="button" data-act="prevAnswer">Back</button>' : '<button class="btn quiet" type="button" data-act="lobby">Later</button>'}
@@ -526,11 +537,13 @@ const render: Record<Screen, () => string> = {
             revealed
               ? `<p class="said">${esc(them())} said</p>
                  <p class="answer-text">${esc(res?.answer ?? g.capAnswer ?? '')}</p>
+                 ${res?.why ? `<p class="because">because ${esc(res.why)}</p>` : ''}
                  <p class="yours">You guessed <span>${g.guess ? esc(g.guess) : 'nothing'}</span></p>
                  ${
                    tier
                      ? `<div class="verdict tier-${tier.key}"><p class="tier-name">${tier.name}</p><p class="tier-points">+${tier.points}</p></div>
                         ${res!.note ? `<p class="note">${esc(res!.note)}</p>` : ''}
+                        ${res!.sure === false && res!.tier !== 'same' ? `<p class="unsure">A close call. ${esc(them())} can raise it after the round.</p>` : ''}
                         <p class="ask-why">${res!.tier === 'same' ? `Tell ${esc(them())} how you knew.` : `Ask ${esc(them())} why.`}</p>`
                      : ''
                  }`
@@ -614,6 +627,8 @@ const render: Record<Screen, () => string> = {
     </section>`;
   },
 
+  map: () => mapScreen(app.state!, { first: app.map.first, busy: app.map.busy, error: app.map.error }),
+
   forget: () => `
     <section class="screen forget">
       <div class="panel">
@@ -643,19 +658,32 @@ function recap(r: RoundView, both: boolean): string {
   const mineG = both ? r.final!.guesses[w] : r.mine;
   const theirG = both ? r.final!.guesses[o] : [];
   const myAnswers = both ? r.final!.answers[w] : [];
-  const row = (label: string, said: string, guesser: string, g?: GuessView) =>
+  const myWhys = both ? (r.final!.whys?.[w] ?? []) : [];
+  // On my own answers I can raise a score the judge got wrong: I know what was close.
+  const canBump = both && s.round?.id === r.id;
+  const bump = (i: number, g: GuessView) => {
+    if (!canBump || g.tier === 'zut' || g.tier === 'same') return '';
+    if (app.bumpOpen !== i) return `<button class="btn quiet small bump" type="button" data-act="bumpOpen" data-i="${i}">It was closer</button>`;
+    const higher = TIER_ORDER.filter((k) => TIERS[k].points > TIERS[g.tier].points);
+    return `<div class="tier-pick bump-pick" role="group" aria-label="How close was ${esc(them())}?">${higher
+      .map((k) => `<button class="btn secondary small" type="button" data-act="bump" data-i="${i}" data-tier="${k}">${TIERS[k].meaning}</button>`)
+      .join('')}</div>`;
+  };
+  const row = (label: string, said: string, why: string, guesser: string, g?: GuessView, mine?: number) =>
     g
-      ? `<div class="pair"><p class="pair-said"><span>${label}</span> ${esc(said)}</p><p class="pair-guess tier-${g.tier}"><span class="chip"></span>${esc(guesser)} guessed ${
+      ? `<div class="pair"><p class="pair-said"><span>${label}</span> ${esc(said)}${why ? ` <em class="because">because ${esc(why)}</em>` : ''}</p><p class="pair-guess tier-${g.tier}"><span class="chip"></span>${esc(guesser)} guessed ${
           g.guess ? `“${esc(g.guess)}”` : '<em>nothing</em>'
-        }<b>+${g.points}</b></p></div>`
+        }<b>+${g.points}</b></p>${g.judged ? `<p class="raised">Raised from ${TIERS[g.judged].name} by ${esc(mine === undefined ? them() : 'you')}</p>` : ''}${
+          mine === undefined ? '' : bump(mine, g)
+        }</div>`
       : '';
   return `<div class="recap-head"><p class="label">Question by question</p><p class="label">${both ? 'Both sides' : 'Your guesses'}</p></div>
   <ol class="recap">${r.questions
     .map(
       (q, i) => `<li class="recap-item panel">
         <p class="recap-q"><span class="arr">${arr(i + 1)}</span> ${esc(q.ask)}</p>
-        ${row(`${esc(them())} said`, mineG[i]?.answer ?? '', 'You', mineG[i])}
-        ${both ? row('You said', myAnswers[i] ?? '', them(), theirG[i]) : ''}
+        ${row(`${esc(them())} said`, mineG[i]?.answer ?? '', mineG[i]?.why ?? '', 'You', mineG[i])}
+        ${both ? row('You said', myAnswers[i] ?? '', myWhys[i] ?? '', them(), theirG[i], i) : ''}
       </li>`,
     )
     .join('')}</ol>`;
@@ -690,6 +718,7 @@ const after: Partial<Record<Screen, () => void>> = {
     scene.set({ sky: 0.35 + 0.5 * (m / 330), height: m, lights: 0.15 + 0.6 * (m / 330), marker: m > 0, camera: 'wide' });
     if (r && r.phase !== 'done') startPolling();
     app.notice = '';
+    app.bumpOpen = -1;
   },
   answer: () => {
     const i = app.answerIndex;
@@ -725,6 +754,10 @@ const after: Partial<Record<Screen, () => void>> = {
     revealOnScroll('.recap-item');
   },
   forget: () => scene.set({ sky: 0.8, lights: 0.1, marker: false }),
+  map: () => {
+    scene.set({ sky: 0.5, lights: 0.5, marker: false, camera: 'wide' });
+    if (!app.map.error) $<HTMLInputElement>('.map-form input')?.focus({ preventScroll: true });
+  },
 };
 
 // ---------- timer ----------
@@ -789,6 +822,12 @@ async function createCouple(a: string, b: string) {
 
 async function startRound() {
   const l = app.linked!;
+  const s = app.state;
+  if (s && !s.round && !app.map.skipped && s.map && filledCount(s.map, s.who) === 0) {
+    app.map = { first: true, skipped: false, busy: false, error: '' };
+    show('map');
+    return;
+  }
   try {
     app.state = await api.round(l.key, l.who);
     if (app.state.round?.phase === 'answer') beginAnswering();
@@ -804,6 +843,8 @@ function beginAnswering() {
   if (r.phase !== 'answer') return show('lobby');
   const saved = drafts.get(r.id, app.state!.who);
   app.answers = r.questions.map((_, i) => saved[i] ?? '');
+  const savedWhys = drafts.get(`${r.id}:why`, app.state!.who);
+  app.whys = r.questions.map((_, i) => savedWhys[i] ?? '');
   const firstEmpty = app.answers.findIndex((a) => !a.trim());
   app.answerIndex = firstEmpty === -1 ? ROUND_SIZE - 1 : firstEmpty;
   show('answer');
@@ -815,8 +856,9 @@ async function lockAnswers() {
   app.busy = true;
   show('answer');
   try {
-    app.state = await api.answers(app.linked!.key, s.who, r.id, app.answers.map((a) => a.trim()));
+    app.state = await api.answers(app.linked!.key, s.who, r.id, app.answers.map((a) => a.trim()), app.whys.map((a) => (a ?? '').trim()));
     drafts.clear(r.id, s.who);
+    drafts.clear(`${r.id}:why`, s.who);
     app.busy = false;
     show('lobby');
     scene.set({ lights: 0.45, cascade: true });
@@ -889,6 +931,32 @@ function reveal() {
     reduceMotion.matches ? 0 : 450,
   );
   announce(`${them()} said ${res.answer}. ${TIERS[res.tier].name}, plus ${res.points}. ${res.note}`);
+}
+
+async function saveMap(form: HTMLFormElement) {
+  const first = app.map.first;
+  app.map.busy = true;
+  app.map.error = '';
+  const btn = form.querySelector<HTMLButtonElement>('button[type=submit]');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Saving…';
+  }
+  try {
+    app.state = await api.map(app.linked!.key, app.state!.who, readMapForm(form));
+    app.map = { first: false, skipped: app.map.skipped, busy: false, error: '' };
+    if (first) {
+      app.map.skipped = true;
+      await startRound();
+    } else {
+      app.notice = 'Saved. The judge will use it from your next guess.';
+      show('lobby');
+    }
+  } catch (e) {
+    app.map.busy = false;
+    app.map.error = e instanceof Error ? e.message : 'Couldn’t save. Try again.';
+    show('map');
+  }
 }
 
 function nextGuess() {
@@ -979,6 +1047,7 @@ async function onClick(e: MouseEvent) {
       break;
     case 'prevAnswer':
       app.answers[app.answerIndex] = $<HTMLInputElement>('#ans')?.value ?? '';
+      app.whys[app.answerIndex] = $<HTMLInputElement>('#why')?.value ?? '';
       app.answerIndex = Math.max(0, app.answerIndex - 1);
       show('answer');
       break;
@@ -1015,6 +1084,31 @@ async function onClick(e: MouseEvent) {
     }
     case 'askForget':
       show('forget');
+      break;
+    case 'map':
+      app.map = { first: false, skipped: app.map.skipped, busy: false, error: '' };
+      show('map');
+      break;
+    case 'mapSkip':
+      app.map.skipped = true;
+      await startRound();
+      break;
+    case 'bumpOpen':
+      app.bumpOpen = Number(el.dataset.i);
+      show('results');
+      break;
+    case 'bump':
+      try {
+        app.state = await api.bump(app.linked!.key, s!.who, s!.round!.id, Number(el.dataset.i), el.dataset.tier as TierKey);
+        app.bumpOpen = -1;
+        show('results');
+        announce(`Raised to ${TIERS[el.dataset.tier as TierKey].name}.`);
+      } catch (err) {
+        app.bumpOpen = -1;
+        show('results');
+        const st = $('#share-status');
+        if (st) st.textContent = err instanceof Error ? err.message : 'Couldn’t change that score.';
+      }
       break;
     case 'doForget':
       try {
@@ -1073,11 +1167,17 @@ function onSubmit(e: SubmitEvent) {
       return;
     }
     app.answers[app.answerIndex] = v;
+    app.whys[app.answerIndex] = $<HTMLInputElement>('#why')?.value.trim() ?? '';
     drafts.set(app.state!.round!.id, app.state!.who, app.answers);
+    drafts.set(`${app.state!.round!.id}:why`, app.state!.who, app.whys);
     if (app.answerIndex < ROUND_SIZE - 1) {
       app.answerIndex += 1;
       show('answer');
     } else lockAnswers();
+  }
+  if (kind === 'map') {
+    if (app.map.busy) return;
+    saveMap(form);
   }
   if (kind === 'guess') {
     const g = app.guessUi!;
@@ -1091,6 +1191,10 @@ function onInput(e: Event) {
   if (t.id === 'ans' && app.state?.round) {
     app.answers[app.answerIndex] = t.value;
     drafts.set(app.state.round.id, app.state.who, app.answers);
+  }
+  if (t.id === 'why' && app.state?.round) {
+    app.whys[app.answerIndex] = t.value;
+    drafts.set(`${app.state.round.id}:why`, app.state.who, app.whys);
   }
 }
 

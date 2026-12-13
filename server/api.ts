@@ -4,7 +4,8 @@
 import { LIMITS, normalise, ROUND_SIZE, TIERS, type TierKey } from '../src/shared/game';
 import { phrase, pickRound, QUESTION_BY_ID } from '../src/shared/questions';
 import { cleanText, json, readJson, visitorOf, type Env } from './env';
-import { judgeGuess } from './judge';
+import { formatContext, judgeGuess } from './judge';
+import { cleanPart, SELF_FIELDS, US_FIELDS } from '../src/shared/couple';
 import { allow, costMicroUsd, meterFull, reserve, settle } from './limits';
 import {
   aadAnswers,
@@ -14,15 +15,19 @@ import {
   createRound,
   forget,
   getCouple,
+  getMap,
   guessesFor,
   isComplete,
   normaliseKey,
   open,
+  readAnswers,
   rounds,
+  saveMapPart,
   saveAnswers,
   saveGuess,
   seal,
   touch,
+  updateGuess,
   type Couple,
   type GuessRow,
   type Round,
@@ -70,6 +75,21 @@ export interface Mine {
   points: number;
   note: string;
   answer: string;
+  /** The answerer's "because", if they gave one. */
+  why: string;
+  /** False when the judge said the call turned on a private meaning. */
+  sure: boolean;
+  /** The judge's tier, when the answerer later raised it. */
+  judged?: TierKey;
+}
+
+interface SealedGuess {
+  guess: string;
+  note: string;
+  answer: string;
+  why?: string;
+  sure?: boolean;
+  judged?: TierKey;
 }
 
 async function roundState(env: Env, couple: Couple, who: Who, round: Round) {
@@ -93,9 +113,19 @@ async function roundState(env: Env, couple: Couple, who: Who, round: Round) {
     theirs: phrase(q, me), // how it was put to my partner
   }));
 
-  const openGuess = async (g: GuessRow) => {
-    const d = await open<{ guess: string; note: string; answer: string }>(env.SEAL_KEY, g.data, aadGuess(round.id, g.who, g.i));
-    return { i: g.i, guess: d.guess, note: d.note, answer: d.answer, tier: g.tier as TierKey, points: g.points };
+  const openGuess = async (g: GuessRow): Promise<Mine> => {
+    const d = await open<SealedGuess>(env.SEAL_KEY, g.data, aadGuess(round.id, g.who, g.i));
+    return {
+      i: g.i,
+      guess: d.guess,
+      note: d.note,
+      answer: d.answer,
+      why: d.why ?? '',
+      sure: d.sure !== false,
+      ...(d.judged ? { judged: d.judged } : {}),
+      tier: g.tier as TierKey,
+      points: g.points,
+    };
   };
 
   const mine: Mine[] = [];
@@ -111,10 +141,15 @@ async function roundState(env: Env, couple: Couple, who: Who, round: Round) {
   let final: unknown = null;
   if (complete) {
     const answers: string[][] = [[], []];
-    for (const a of ans) answers[a.who] = await open<string[]>(env.SEAL_KEY, a.data, aadAnswers(round.id, a.who));
+    const whys: string[][] = [[], []];
+    for (const a of ans) {
+      const r = readAnswers(await open<unknown>(env.SEAL_KEY, a.data, aadAnswers(round.id, a.who)));
+      answers[a.who] = r.a;
+      whys[a.who] = r.w;
+    }
     const guesses: Mine[][] = [[], []];
     for (const g of gs) guesses[g.who].push(await openGuess(g));
-    final = { answers, guesses, scores: [0, 1].map((w) => guesses[w].reduce((s, g) => s + g.points, 0)) };
+    final = { answers, whys, guesses, scores: [0, 1].map((w) => guesses[w].reduce((s, g) => s + g.points, 0)) };
   }
 
   return { id: round.id, n: round.n, questions, answered, guessed, phase, mine, final };
@@ -142,7 +177,8 @@ async function state(env: Env, couple: Couple, who: Who) {
   const latest = all[all.length - 1];
   const round = latest ? await roundState(env, couple, who, latest) : null;
   if (round?.phase === 'done') history.push({ n: round.n, scores: (round.final as any).scores });
-  return { key: couple.key, names: names(couple), who, round, history };
+  const map = await getMap(db, env.SEAL_KEY, couple.key);
+  return { key: couple.key, names: names(couple), who, round, history, map };
 }
 
 // ---------- handlers ----------
@@ -210,7 +246,10 @@ export function answersHandler(request: Request, env: Env) {
     if (!Array.isArray(body.answers) || body.answers.length !== ROUND_SIZE) throw new Fail(400, `A round has ${ROUND_SIZE} answers.`);
     const answers = body.answers.map((x: unknown) => cleanText(x, LIMITS.answer));
     if (answers.some((x: string | null) => !x)) throw new Fail(400, 'Every question needs an answer.');
-    await saveAnswers(db, latest.id, who, await seal(env.SEAL_KEY, answers, aadAnswers(latest.id, who)));
+    // Optional "because" for each answer: the judge reads it, and it's shown on the reveal.
+    const rawWhys: unknown[] = Array.isArray(body.whys) ? body.whys : [];
+    const whys = answers.map((_: string, i: number) => cleanText(rawWhys[i] ?? '', LIMITS.answer) ?? '');
+    await saveAnswers(db, latest.id, who, await seal(env.SEAL_KEY, { a: answers, w: whys }, aadAnswers(latest.id, who)));
     return json(await state(env, couple, who));
   });
 }
@@ -237,7 +276,9 @@ export function guessHandler(request: Request, env: Env) {
 
     const partner = other(who);
     const theirs = ans.find((a) => a.who === partner)!;
-    const answer = (await open<string[]>(env.SEAL_KEY, theirs.data, aadAnswers(round.id, partner)))[i];
+    const theirAnswers = readAnswers(await open<unknown>(env.SEAL_KEY, theirs.data, aadAnswers(round.id, partner)));
+    const answer = theirAnswers.a[i];
+    const why = theirAnswers.w[i] ?? '';
     const q = QUESTION_BY_ID.get(round.qids[i])!;
     const [n0, n1] = names(couple);
     const guesser = who === 0 ? n0 : n1;
@@ -245,6 +286,7 @@ export function guessHandler(request: Request, env: Env) {
 
     let tier: TierKey;
     let note: string;
+    let sure = true;
     const self = typeof body.self === 'string' ? (body.self as TierKey) : null;
 
     if (!guess) {
@@ -261,13 +303,16 @@ export function guessHandler(request: Request, env: Env) {
     } else {
       if (!allow(visitorOf(request), 'judge', 40, 60_000)) throw new Fail(429, 'Too many guesses in a minute. Wait a moment, then try again.');
       if (!env.LUMINAL_API_KEY || !(await reserve(db))) {
-        throw new Fail(503, 'Today’s scoring limit is used up. Score this one together; it resets at midnight UTC.', { capped: true, answer });
+        throw new Fail(503, 'Today’s scoring limit is used up. Score this one together; it resets at midnight UTC.', { capped: true, answer, why });
       }
       try {
-        const v = await judgeGuess(env, { question: phrase(q, guesser), answer, guess, answerer, guesser });
+        const map = await getMap(db, env.SEAL_KEY, couple.key);
+        const context = formatContext(map, names(couple));
+        const v = await judgeGuess(env, { question: phrase(q, guesser), kind: q.kind, answer, why, guess, answerer, guesser, context });
         await settle(db, costMicroUsd(v.usage));
         tier = v.tier;
         note = v.note;
+        sure = v.sure;
       } catch (e) {
         await settle(db, 0).catch(() => {});
         console.log('judge failed', e instanceof Error ? e.message : e);
@@ -276,9 +321,10 @@ export function guessHandler(request: Request, env: Env) {
     }
 
     const points = TIERS[tier].points;
-    const data = await seal(env.SEAL_KEY, { guess, note, answer }, aadGuess(round.id, who, i));
+    const sealed: SealedGuess = { guess, note, answer, why, sure };
+    const data = await seal(env.SEAL_KEY, sealed, aadGuess(round.id, who, i));
     if (!(await saveGuess(db, round.id, who, i, data, tier, points))) throw new Fail(409, 'That question was already guessed.');
-    return json({ result: { i, guess, tier, points, note, answer }, state: await state(env, couple, who) });
+    return json({ result: { i, guess, tier, points, note, answer, why, sure }, state: await state(env, couple, who) });
   });
 }
 
@@ -288,5 +334,47 @@ export function forgetHandler(request: Request, env: Env) {
     const { db, couple } = await load(env, request, body);
     await forget(db, couple.key);
     return json({ ok: true });
+  });
+}
+
+/**
+ * POST /api/bump { key, who, round, i, tier } — the answerer raises the score of
+ * their partner's guess on their answer i. The person whose answer it is knows best
+ * what was close (State College vs Bangalore). Raise only, never lower, latest round only.
+ */
+export function bumpHandler(request: Request, env: Env) {
+  return handle(request, async (body) => {
+    const { db, couple, who } = await load(env, request, body);
+    const all = await rounds(db, couple.key);
+    const round = all[all.length - 1];
+    if (!round || round.id !== body.round) throw new Fail(409, 'Only the latest round can be changed.');
+    const guesser = other(who);
+    const i = Number(body.i);
+    const row = (await guessesFor(db, round.id)).find((g) => g.who === guesser && g.i === i);
+    if (!row) throw new Fail(409, 'That answer hasn’t been guessed yet.');
+    const tier = String(body.tier) as TierKey;
+    if (!(tier in TIERS) || tier === 'zut') throw new Fail(400, 'Pick how close it was.');
+    const from = row.tier as TierKey;
+    if (from === 'zut') throw new Fail(400, 'There was no guess to raise.');
+    if (TIERS[tier].points <= TIERS[from].points) throw new Fail(400, 'You can only raise a score.');
+    const d = await open<SealedGuess>(env.SEAL_KEY, row.data, aadGuess(round.id, guesser, i));
+    const sealed: SealedGuess = { ...d, judged: d.judged ?? from };
+    await updateGuess(db, round.id, guesser, i, await seal(env.SEAL_KEY, sealed, aadGuess(round.id, guesser, i)), tier, TIERS[tier].points);
+    return json(await state(env, couple, who));
+  });
+}
+
+/**
+ * POST /api/map { key, who, self?, us? } — save my part of the couple map and/or the
+ * shared part. Both partners can read the whole map (it's shown to both); each writes
+ * their own part, and either can write the shared part. Returns the state.
+ */
+export function mapHandler(request: Request, env: Env) {
+  return handle(request, async (body) => {
+    const { db, couple, who } = await load(env, request, body);
+    if (!allow(visitorOf(request), 'map', 30, 60_000)) throw new Fail(429, 'Too many saves. Wait a moment.');
+    if (body.self !== undefined) await saveMapPart(db, env.SEAL_KEY, couple.key, who === 0 ? '0' : '1', cleanPart(body.self, SELF_FIELDS));
+    if (body.us !== undefined) await saveMapPart(db, env.SEAL_KEY, couple.key, 'us', cleanPart(body.us, US_FIELDS));
+    return json(await state(env, couple, who));
   });
 }
