@@ -60,6 +60,7 @@
 
 .qd-metres { margin: 0; font-family: var(--serif); font-size: clamp(3rem, 14vw, 4.4rem); line-height: 1; color: var(--paper); }
 .qd-sumpips { margin: 0 0 var(--s2); }
+.qd-summary .qd-by { display: block; margin-top: var(--s2); }
 .qd-likely { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 4px 20px; margin: 0 0 var(--s3); }
 .qd-likely div { display: flex; flex-direction: column-reverse; }
 .qd-likely dt { font-size: 0.78rem; color: var(--paper-faint); }

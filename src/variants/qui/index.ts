@@ -380,8 +380,9 @@ function summary() {
       <p class="qd-metres"><span class="qd-count">0</span>&#8202;m</p>
       <p class="v-body">Up to ${landmarkFor(s.metres)}. ${esc(s.rating)}</p>
       <ol class="pips qd-sumpips" aria-label="${r.cards.filter((c) => c.agree).length} of ${QUI_CARDS} agreed">${tiers.map((t) => `<li class="pip tier-${t}"></li>`).join('')}</ol>
+      <p class="qd-by">More likely to… (cards you agreed on)</p>
       <dl class="qd-likely">
-        <div><dt>${name(0)} is more likely to…</dt><dd>${s.likely[0]}</dd></div>
+        <div><dt>${name(0)}</dt><dd>${s.likely[0]}</dd></div>
         <div><dt>${name(1)}</dt><dd>${s.likely[1]}</dd></div>
         <div><dt>Split</dt><dd>${s.split}</dd></div>
       </dl>
