@@ -138,6 +138,23 @@ What the simulation can and can't tell: its couples are made up by the same mode
 
 ---
 
+## Part 4: Content for the other game versions (December 13, 2026)
+
+The same method was applied to the cards and prompts of Fréquence, Même Mot, Le Vrai and Qui de nous?:
+written rules, a scored rubric, and simulated play through the game's own rules and real AI prompts
+(`scripts/bank/variants.py`; full write-up in the project's questions/VARIANTS.md).
+
+- **Fréquence:** 89 of 144 scale cards kept. Out went cards that rate the partner or bodies, yes-or-no
+  scales, and scales nobody could place a clue on. The local clue check now refuses position phrases
+  ("far left", "halfway", a bare number) but not ordinary clues with a digit or the word "left"; the old
+  check refused 33 of 1,152 real clues, the new one none.
+- **Même Mot:** 125 of 145 prompts kept, dropping prompts every couple answered identically (popcorn,
+  keys, cake). The same-thing check now accepts regional names (fries and chips).
+- **Le Vrai:** a rewritten fake-answer prompt. A stranger picks the real answer first 40% of the time
+  (was 46%; chance is 25%), the partner 62%. Twelve questions where fakes don't work are skipped.
+- **Qui de nous?:** 112 of 145 cards kept; none assume pets, cars, weddings or travel, and none rate
+  who is funnier, tidier or the better cook.
+
 ## Sources
 
 Added December 13 (full notes in the project's research file):

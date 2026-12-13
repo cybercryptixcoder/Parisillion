@@ -44,8 +44,13 @@ ok(ids(o.round.mine.offers) === ids(a.round.mine.offers) && ids(o1.round.mine.of
 ok(JSON.stringify(o.round.mine.targets) !== JSON.stringify(a.round.mine.targets), 'targets stay per couple');
 await post('/api/forget', { key: other.key, who: 0 });
 
-// local clue check
-for (const bad of ['73', 'far left', 'right in the middle']) {
+// local clue check: positions are refused, ordinary clues with a digit or "left" are not
+for (const fine of ['My 4 p.m. filter coffee', 'Cups left all over the house']) {
+  // the bare number in slot 1 stops the request locally, so nothing is sent; only slot 1 may be named
+  const r = await call('/api/v/frequence/clues', { ...A, round, picks: [0, 0, 0], clues: [fine, '73', 'Our Lisbon Airbnb'] });
+  ok(r.status === 422 && JSON.stringify(r.data.bad) === '[1]', `clue "${fine}" passes the local check`);
+}
+for (const bad of ['73', 'far left', 'right in the middle', 'almost all the way over']) {
   const r = await call('/api/v/frequence/clues', { ...A, round, picks: [0, 0, 0], clues: [bad, 'Biscuit at the vet', 'Our Lisbon Airbnb'] });
   ok(r.status === 422 && r.data.bad?.includes(0), `clue "${bad}" rejected locally`);
 }
@@ -53,9 +58,9 @@ const badPick = await call('/api/v/frequence/clues', { ...A, round, picks: [0, 2
 ok(badPick.status === 400, 'a pick other than 0 or 1 is refused');
 // AI clue check
 const t0 = Date.now();
-const ai = await call('/api/v/frequence/clues', { ...A, round, picks: [0, 0, 0], clues: ['almost all the way over', 'Biscuit at the vet', 'Our Lisbon Airbnb'] });
+const ai = await call('/api/v/frequence/clues', { ...A, round, picks: [0, 0, 0], clues: ['most of the way to the top', 'Biscuit at the vet', 'Our Lisbon Airbnb'] });
 console.log(`     AI check answered in ${Date.now() - t0} ms: ${ai.status} ${JSON.stringify(ai.data?.bad ?? '')}`);
-ok(ai.status === 422 && ai.data.ai === true, 'AI check questions "almost all the way over"');
+ok(ai.status === 422 && ai.data.ai === true, 'AI check questions "most of the way to the top"');
 
 a = await fq('clues', { ...A, round, picks: [1, 0, 1], clues: ['Your dad’s breakfast', 'Biscuit at the vet', 'Our Lisbon Airbnb'] });
 ok(a.round.phase === 'clues' && a.round.partner.cluesIn === false, 'A waits for B’s clues');
