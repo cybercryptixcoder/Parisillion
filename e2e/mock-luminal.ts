@@ -23,6 +23,21 @@ export const variantMocks: ((system: string, user: string) => unknown | undefine
     const clues = [...user.matchAll(/Clue: (".*")$/gm)].map((m) => JSON.parse(m[1]) as string);
     return { results: clues.map((c) => !/\b(almost|pretty|slightly|very|halfway|most of the way|all the way)\b/i.test(c)) };
   },
+  // Même Mot rarity: fixed words give each rarity, so the points table can be checked.
+  (system, user) => {
+    if (!system.startsWith('You rate answers in a word game')) return undefined;
+    const ans = (user.match(/Answer: (".*")/)?.[1] ?? '""').toLowerCase();
+    if (ans.includes('banana')) return { fits: false, rarity: 'rare' };
+    if (ans.includes('bangalore')) return { fits: true, rarity: 'rare' };
+    if (ans.includes('lisbon')) return { fits: true, rarity: 'uncommon' };
+    return { fits: true, rarity: 'common' };
+  },
+  // Même Mot same-thing check.
+  (system, user) => {
+    if (!system.startsWith('Two players each typed an answer')) return undefined;
+    const u = user.toLowerCase();
+    return { same: u.includes('nyc') && u.includes('new york') };
+  },
 ];
 
 export function reply(body: { messages: Msg[] }) {
