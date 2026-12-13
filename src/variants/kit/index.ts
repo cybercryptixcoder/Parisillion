@@ -52,6 +52,7 @@ export interface Frame {
 /** Builds the page: painted scene behind, a slim header, one main column. */
 export function frame(opts: { variant: string; title: string }): Frame {
   document.title = `Parisillion · ${opts.title}`;
+  document.body.dataset.v = opts.variant;
   document.body.innerHTML = `
     ${scene.markup()}
     <div class="shell v-shell" data-v="${esc(opts.variant)}">

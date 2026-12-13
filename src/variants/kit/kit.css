@@ -75,3 +75,9 @@
 .v-hint { min-height: 1.2em; margin: 8px 0 0; font-size: var(--fs-small); color: var(--paper-dim); overflow-wrap: anywhere; white-space: pre-line; }
 .v-wait { display: flex; align-items: center; gap: 12px; color: var(--paper-dim); }
 .v-wait::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--lamp); animation: sys-pulse 1.8s ease-out infinite; }
+
+/* Phones without the painted scene: stand the drawn tower in the clear space
+   above the docked panel instead of hiding it as the classic does mid-game. */
+@media (max-width: 899px) {
+  body[data-v] .stage { opacity: 1; top: 64px; bottom: auto; height: min(46dvh, 420px); right: 50%; transform: translateX(50%); }
+}
