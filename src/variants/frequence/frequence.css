@@ -108,14 +108,13 @@
 
 /* ---------- summary ---------- */
 
-.fq-summary { text-align: center; }
+/* left-aligned like every other results card */
 .fq-metres { margin: 4px 0 2px; font-family: var(--serif); font-size: clamp(3.4rem, 16vw, 4.8rem); line-height: 1; color: var(--paper); font-variant-numeric: tabular-nums; }
-.fq-pips { justify-content: center; margin: 12px 0 0; display: flex; }
+.fq-pips { margin: 12px 0 0; display: flex; }
 .fq-pips .pip { width: 16px; height: 16px; animation: sys-pop var(--d-3) var(--ease-spring) both; }
 .fq-pips .pip:nth-child(2) { animation-delay: 80ms; } .fq-pips .pip:nth-child(3) { animation-delay: 160ms; }
 .fq-pips .pip:nth-child(4) { animation-delay: 240ms; } .fq-pips .pip:nth-child(5) { animation-delay: 320ms; } .fq-pips .pip:nth-child(6) { animation-delay: 400ms; }
 
-.fq-summary .v-actions { justify-content: center; }
 
 @media (prefers-reduced-motion: reduce) {
   .fq-needle, .fq-verdict, .fq-line { transition: none; }
