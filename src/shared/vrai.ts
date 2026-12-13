@@ -10,7 +10,8 @@ export const VR_BLUFF_MAX = 80;
 export function tooClose(a: string, b: string): boolean {
   const x = normalise(a);
   const y = normalise(b);
-  if (!x || !y) return true;
+  // Answers with no letters or digits (an emoji, "?!") compare as typed, so 🙂 and 😅 are different options.
+  if (!x || !y) return !a.trim() || !b.trim() || a.replace(/\s+/g, '') === b.replace(/\s+/g, '');
   if (x === y || x.includes(y) || y.includes(x)) return true;
   return compareWords(a, b) !== 'miss';
 }
