@@ -482,7 +482,7 @@ function sample(screen: string): View {
       items.push({ giver, card: giver === 0 ? mine[i] : theirs[i], clue: giver === 0 ? clues[i] : ['Sunday mornings', 'Karaoke night', 'The red sofa'][i], target, guess, tier: fqTier(Math.abs(guess - target)) });
     }
   const total = items.reduce((a, x) => a + TIERS[x.tier].points, 0);
-  const phase = screen === 'guess' || screen === 'waiting-guess' ? 'guesses' : screen === 'reveal' || screen === 'summary' ? 'reveal' : 'clues';
+  const phase = screen === 'guess' || screen === 'guess-placed' || screen === 'waiting-guess' ? 'guesses' : screen === 'reveal' || screen === 'summary' ? 'reveal' : 'clues';
   return {
     names: ['Léa', 'Max'],
     who: 0,
