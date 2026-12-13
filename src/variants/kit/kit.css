@@ -116,3 +116,5 @@
 /* One line that shows a round in action, on the first screen of each version. */
 .v-example { margin: calc(-1 * var(--s2)) 0 var(--s4); padding: 10px 14px; border-radius: var(--r-3, 14px); background: rgb(247 248 244 / 0.06); box-shadow: inset 0 0 0 1px var(--paper-line); color: var(--paper); font-family: var(--serif); font-size: 1.05rem; line-height: 1.3; }
 .v-example-k { display: block; margin-bottom: 2px; font-family: var(--sans, inherit); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--paper-faint); }
+/* Phones: while the switch button still spells out "N ways to play", it needs the room the mode label used. */
+@media (max-width: 599px) { body:has(.vsw-new) .v-mode { display: none; } }
