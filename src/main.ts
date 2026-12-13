@@ -559,8 +559,9 @@ const render: Record<Screen, () => string> = {
       ${
         g.phase === 'selfscore'
           ? `<div class="selfscore"><p class="body">${esc(g.capMessage ?? '')}</p>
+              <p class="label">How close was it? Pick together</p>
               <div class="tier-pick">${TIER_ORDER.filter((k) => k !== 'zut')
-                .map((k) => `<button class="btn secondary small" type="button" data-act="self" data-tier="${k}">${TIERS[k].meaning}</button>`)
+                .map((k) => `<button class="btn secondary small tier-${k}" type="button" data-act="self" data-tier="${k}">${TIERS[k].meaning}</button>`)
                 .join('')}</div></div>`
           : ''
       }

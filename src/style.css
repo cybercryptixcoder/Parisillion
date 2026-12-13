@@ -343,6 +343,8 @@ h3 { font-size: 20px; }
 
 .selfscore { margin-top: var(--s4); }
 .tier-pick { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
+.selfscore .label { margin-top: var(--s4); }
+.tier-pick .btn::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--tier, var(--lamp)); margin-right: 8px; flex: none; }
 
 /* ---------- results ---------- */
 
