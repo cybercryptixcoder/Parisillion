@@ -94,12 +94,14 @@ async function writeFakes(ctx: Ctx, items: { question: string; answer: string; n
   }
 }
 
-/** Keeps fakes that are new things, not versions of the real answer, the bluff or each other. */
-function keepFakes(real: string, bluff: string, fakes: string[], have: string[] = []): string[] {
+/** Keeps fakes that are new things, not versions of the real answer, the bluff or each other.
+ *  `mine` is the guesser's own answer to the same question: a fake that matches it would read
+ *  as "we said the same thing" when they didn't, so it goes too. */
+function keepFakes(real: string, bluff: string, mine: string, fakes: string[], have: string[] = []): string[] {
   const out = [...have];
   for (const f of fakes) {
     const t = clip(f, LIMITS.answer);
-    if (!t || tooClose(t, real) || (bluff && tooClose(t, bluff)) || out.some((o) => tooClose(o, t))) continue;
+    if (!t || tooClose(t, real) || (bluff && tooClose(t, bluff)) || (mine && tooClose(t, mine)) || out.some((o) => tooClose(o, t))) continue;
     out.push(t);
   }
   return out;
@@ -116,6 +118,7 @@ function shuffle<T>(xs: T[]): T[] {
 
 async function makeOptions(ctx: Ctx, r: Round, a: Who): Promise<{ options: Options[]; failed: boolean }> {
   const m = r.moves[a]!;
+  const theirs = r.moves[other(a)]?.answers ?? [];
   const partner = ctx.names[other(a)];
   const items = r.qids.map((id, q) => ({
     question: phrase(QUESTION_BY_ID.get(id)!, STAND_IN),
@@ -124,13 +127,13 @@ async function makeOptions(ctx: Ctx, r: Round, a: Who): Promise<{ options: Optio
   }));
   const first = await writeFakes(ctx, items);
   const unRowan = (s: string) => s.replace(/\bRowan\b/g, partner);
-  const fakes = r.qids.map((_, q) => keepFakes(m.answers[q], m.bluffs[q], (first?.[q] ?? []).map(unRowan)));
+  const fakes = r.qids.map((_, q) => keepFakes(m.answers[q], m.bluffs[q], theirs[q] ?? '', (first?.[q] ?? []).map(unRowan)));
   // One more ask for any question that came back short, unless the AI is down.
   if (first) {
     for (let q = 0; q < VR_Q; q++) {
       if (fakes[q].length >= items[q].need) continue;
       const again = await writeFakes(ctx, [{ ...items[q], need: items[q].need - fakes[q].length + 1 }]);
-      if (again) fakes[q] = keepFakes(m.answers[q], m.bluffs[q], again[0].map(unRowan), fakes[q]);
+      if (again) fakes[q] = keepFakes(m.answers[q], m.bluffs[q], theirs[q] ?? '', again[0].map(unRowan), fakes[q]);
     }
   }
   const options = r.qids.map((_, q): Options => {
